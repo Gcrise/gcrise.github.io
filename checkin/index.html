@@ -210,13 +210,17 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;displa
 </div>
 <div class="card" id="vFind" hidden>
   <div class="step-n">ELISE induction</div>
-  <h2 class="step-h">Done the induction before?</h2>
+  <h2 class="step-h">First time at ELISE?</h2>
   <p class="step-p" id="fdWho"></p>
-  <label for="fdDob">Date of birth</label>
-  <input id="fdDob" type="date">
-  <div class="msg" id="fdMsg" role="alert"></div>
-  <button class="big in" type="button" id="fdGo">Find my induction</button>
-  <button class="big alt" type="button" id="fdNew" style="margin-top:10px">No - do the induction</button>
+  <p class="step-p">We couldn't find an ELISE induction under that mobile number.</p>
+  <button class="big in" type="button" id="fdNew">First time - do the induction</button>
+  <button class="big alt" type="button" id="fdHave" style="margin-top:10px">I've already done it</button>
+  <div id="fdBox" hidden>
+    <label for="fdDob">Date of birth</label>
+    <input id="fdDob" class="dobtxt" type="text" inputmode="numeric" autocomplete="bday" placeholder="DD/MM/YYYY" maxlength="10">
+    <div class="msg" id="fdMsg" role="alert"></div>
+    <button class="big in" type="button" id="fdGo">Find my induction</button>
+  </div>
   <button class="link" type="button" id="fdBack">Back</button>
 </div>
 <div class="card" id="vHelp" hidden>
@@ -548,6 +552,7 @@ function keepInd(){
   /* copy what's on screen into ind.d before moving page */
   var d=ind.d;
   ["name","phone","dob","address","employer","occupation","emp_type","em_name","em_phone","em_rel","medical_note","injury_note","meds_note","white_card","rego","signed_name"].forEach(function(k){var e=$("i_"+k);if(e)d[k]=e.value.trim();});
+  if($("i_dob"))d.dob=dobIso($("i_dob").value);
   if(ind.page===0){var c=$("i_co");if(c)d.co=c.value;}
   d.tickets.forEach(function(t,i){["cat","name","number","expiry"].forEach(function(k){var e=$("t_"+k+"_"+i);if(e)t[k]=e.value.trim();});});
 }
@@ -562,7 +567,7 @@ function drawInd(){
       inp("name","Full name","text",'autocomplete="name" maxlength="80"')+
       inp("phone","Mobile","tel",'inputmode="tel" autocomplete="tel" maxlength="20"')+
       '<label for="i_co">Company on this site</label><select id="i_co">'+CO_OPTS+"</select>"+
-      inp("dob","Date of birth","date",'max="'+today()+'"')+
+      '<label for="i_dob">Date of birth</label><input id="i_dob" class="dobtxt" type="text" inputmode="numeric" autocomplete="bday" placeholder="DD/MM/YYYY" maxlength="10" value="'+esc(dobTxt(d.dob))+'">'+
       inp("address","Residential address","text",'autocomplete="street-address" maxlength="200"')+
       inp("employer","Name of employer","text",'maxlength="80"')+
       inp("occupation","Your occupation","text",'maxlength="80" placeholder="e.g. Formworker, Electrician"')+
@@ -627,7 +632,7 @@ function indCheck(){
     if(d.name.length<3||d.name.indexOf(" ")<0)return "Put your full name in - first and last.";
     if(!phoneOk(d.phone))return "Put your mobile number in.";
     if(!d.co)return "Choose your company.";
-    if(!d.dob)return "Put your date of birth in.";
+    if(!d.dob)return "Type your date of birth as day/month/year, like 12/03/1990.";
     if(d.address.length<5)return "Put your residential address in.";
     if(!d.employer)return "Put your employer's name in.";
     if(!d.occupation)return "Put your occupation in.";
@@ -736,13 +741,29 @@ $("goIn").addEventListener("click",async function(){
 });
 /* new or wiped phone: full name + date of birth finds the induction they already did */
 var fdP=null;
-function showFind(p){fdP=p;$("fdWho").textContent=p.name.toUpperCase();$("fdDob").max=today();$("fdDob").value="";$("fdMsg").textContent="";show("vFind");}
+/* date of birth is typed, not picked: 12/03/1990, 12-3-90, 12031990 all read. Kept as YYYY-MM-DD. */
+function dobIso(t){
+  t=String(t||"").trim();var m=t.match(/^(\d{1,2})\D+(\d{1,2})\D+(\d{2}|\d{4})$/)||t.match(/^(\d{2})(\d{2})(\d{4})$/);
+  if(!m){var i=t.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!i)return "";m=[0,i[3],i[2],i[1]];}
+  var d=+m[1],mo=+m[2],y=+m[3],ny=new Date().getFullYear();if(y<100)y+=(2000+y>ny-10?1900:2000);
+  var x=new Date(y,mo-1,d);if(x.getFullYear()!==y||x.getMonth()!==mo-1||x.getDate()!==d||y<1920||x>new Date())return "";
+  return y+"-"+(mo<10?"0":"")+mo+"-"+(d<10?"0":"")+d;
+}
+function dobTxt(iso){var m=String(iso||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+"/"+m[2]+"/"+m[1]:String(iso||"");}
+document.addEventListener("input",function(e){
+  var t=e.target;if(!t||!t.classList||!t.classList.contains("dobtxt"))return;
+  if(e.inputType&&/^delete/.test(e.inputType))return;
+  /* only add the slashes for someone typing straight digits - if they type their own, leave it */
+  if(/^\d{3,}$/.test(t.value)||/^\d{2}\/\d{3,}$/.test(t.value)){var v=t.value.replace(/\D/g,"").slice(0,8);t.value=v.length>4?v.slice(0,2)+"/"+v.slice(2,4)+"/"+v.slice(4):v.slice(0,2)+"/"+v.slice(2);}
+});
+function showFind(p){fdP=p;$("fdWho").textContent=p.name.toUpperCase();$("fdDob").value="";$("fdMsg").textContent="";$("fdBox").hidden=true;$("fdHave").hidden=false;show("vFind");}
+$("fdHave").addEventListener("click",function(){$("fdBox").hidden=false;$("fdHave").hidden=true;$("fdDob").focus();});
 $("fdBack").addEventListener("click",function(){fdP=null;show(null);});
 $("fdNew").addEventListener("click",function(){var p=fdP;fdP=null;startInduction(p);});
 $("fdGo").addEventListener("click",async function(){
-  var p=fdP,dob=$("fdDob").value,msg=function(t){$("fdMsg").textContent=t;};
+  var p=fdP,dob=dobIso($("fdDob").value),msg=function(t){$("fdMsg").textContent=t;};
   if(!p)return show(null);
-  if(!dob)return msg("Put your date of birth in.");
+  if(!dob)return msg("Type your date of birth as day/month/year, like 12/03/1990.");
   if(p.name.trim().indexOf(" ")<0)return msg("Go back and put your full name in - first and last.");
   var m=ls(K_ME)||{};
   if(!navigator.onLine){
