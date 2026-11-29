@@ -4778,7 +4778,7 @@ function autoQty(v){
     /* ---- whatever is left describes the load ---- */
     var desc=raw;
     eaten.forEach(function(re){ desc=desc.replace(re," "); });
-    if(co==="GLF") desc=desc.replace(/(^|\s)g\s?[+&]\s?l(?=\s|$)/ig," ");   /* the trade name is the tag, not the load */
+    if(co==="GLF"){ var dz=desc.replace(/(^|\s)g\s?[+&]\s?l(?=\s|$)/ig," "); if(/[a-z0-9]/i.test(dz.replace(/\b(to|from|at|for|on|the|a|an)\b/gi," "))) desc=dz; }   /* the trade name is the tag, not the load - unless it's all there is */
     desc=desc.replace(/\b(to|from|at|for|on|the|a|an)\b/gi," ")
              .replace(/[\s,]{2,}/g," ").replace(/\s-(?:\s*-)+\s*/g," ")
              .replace(/^[\s\-,]+|[\s\-,]+$/g,"").trim();
