@@ -1004,11 +1004,27 @@ function geoAskShow(){
   $("geoAsk").hidden=!(cur&&cur.kind!=="visitor"&&navigator.geolocation&&!geoOn()&&ls(K_GEO)!=="no:"+today());
 }
 function geoMsg(t){var g=$("geoLine");g.textContent=t||"";g.hidden=!t;}
+var geoOff=0;
 function geoAct(pos){
   var c=pos.coords,d=geoDist(c.latitude,c.longitude,SITE.lat,SITE.lon),acc=Math.min(c.accuracy||0,100);
   var onSite=d-acc<=SITE.r, offSite=d-acc>SITE.r;
   var cur=ls(K_CUR);
+  /* "Left site" only means something once the phone has been seen ON site this
+     sign-in. Someone who signs in from the car park, from home, or on a poor
+     GPS fix is left signed in. And one stray reading isn't enough to sign
+     anyone out - it takes a good fix (within 75 m) twice, 20 seconds apart. */
+  if(cur&&onSite&&!cur.seenOn){cur.seenOn=1;ls(K_CUR,cur);}
+  if(cur&&onSite)geoOff=0;
+  var goodFix=(c.accuracy||999)<=75;
+  if(cur&&offSite&&cur.day===today()&&!(cur.seenOn&&goodFix)){
+    geoMsg(cur.seenOn?"Location on - checking where you are":"Signed in - location will sign you out when you leave site");return;
+  }
+  if(cur&&offSite&&cur.day===today()&&(!geoOff||Date.now()-geoOff<20000)){
+    if(!geoOff)geoOff=Date.now();
+    geoMsg("Location on - checking where you are");return;
+  }
   if(cur&&offSite&&cur.day===today()){
+    geoOff=0;
     enqueue({t:"out",id:cur.id,token:cur.token,at:new Date().toISOString()});
     ls(K_CUR,null);ls(K_GEOOUT,Date.now());ls(K_NOTE,{day:today(),by:"location",at:new Date().toISOString()});render();
     geoMsg("Signed out automatically - you've left site");return;
