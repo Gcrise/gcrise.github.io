@@ -3107,7 +3107,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
     <div id="logList"></div>
     <div class="addrow" id="logExport">
       <span class="exp-lab">Take it with you<b id="expMeta"></b></span>
-      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 30 Nov 07:25</span>
+      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 3 Dec 17:10</span>
       <button class="mini" id="expJson">Everything (JSON)</button>
       <button class="mini" id="expCsv">Spreadsheets (CSV)</button>
     </div>
@@ -5716,7 +5716,7 @@ function renderTabs(){
       if(done.daily)return "";done.daily=1;
       var don=state.view==="dly"||state.view==="weather"||state.view==="meet"||TAB_GROUPS.daily.items.indexOf(state.view)>=0,dt=0,da=false;
       TAB_GROUPS.daily.items.forEach(function(v){var c=tabCount(v);if(c){dt+=c.n;da=da||!!c.alert;}});
-      return '<button class="tab" type="button" data-go="dly" aria-current="'+don+'">Daily'+(dt?'<b class="'+(da?"alert":"")+'">'+dt+'</b>':'')+'</button>';
+      return '<button class="tab tabdd" type="button" data-dd="daily" aria-haspopup="menu" aria-expanded="false" aria-current="'+don+'">Daily'+(dt?'<b class="'+(da?"alert":"")+'">'+dt+'</b>':'')+'<span class="ddcaret" aria-hidden="true">&#9662;</span></button>';
     }
     if(x[0]==="labour"){var lc=tabCount("labour");return '<button class="tab" type="button" data-go="lab0" aria-current="'+(state.view==="labour"||state.view==="lab0")+'">'+esc(x[1])+(lc?'<b class="'+(lc.alert?"alert":"")+'">'+lc.n+'</b>':'')+'</button>';}
     if(tabGroupOf(x[0])==="logistics"){
@@ -5757,6 +5757,15 @@ function renderTabs(){
         var c=x[0]==="appr"&&window.__tsPend?'<i class="alert">'+window.__tsPend+'</i>':"";
         return '<button class="mm-it'+(cur===x[0]?' on':'')+'" type="button" role="menuitem" data-tsv="'+x[0]+'"><span>'+esc(x[1])+'</span>'+c+'</button>';
       }).join("");
+    } else if(key==="daily"){
+      /* the Daily menu mirrors the tiles on the Daily page, so a new tile shows up here by itself */
+      menu.innerHTML='<button class="mm-it'+(state.view==="dly"?' on':'')+'" type="button" role="menuitem" data-go="dly"><span>Overview</span></button>'+
+        [].map.call(document.querySelectorAll("#v-dly .ts-tile"),function(t){
+          var go=t.getAttribute("data-go"),tv=t.getAttribute("data-tsv"),hj=t.getAttribute("data-hubjump"),lab=(t.querySelector("b")||t).textContent,c=go?tabCount(go):null;
+          if(!go&&!tv&&!hj)return "";
+          return '<button class="mm-it'+(go&&state.view===go?' on':'')+'" type="button" role="menuitem" '+(go?'data-go="'+esc(go)+'"':tv?'data-tsv="'+esc(tv)+'"':'data-hubjump="'+esc(hj)+'"')+'><span>'+esc(lab)+'</span>'+
+            (c?'<i class="'+(c.alert?'alert':'')+'">'+c.n+'</i>':'')+'</button>';
+        }).join("");
     } else {
     if(!g) return;
     menu.innerHTML=g.items.map(function(v){
