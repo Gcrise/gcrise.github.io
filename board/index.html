@@ -2254,6 +2254,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
 .mt-box>span{font-family:var(--f-cond,inherit);font-size:14px;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;color:var(--gold,inherit)}
 .mt-box textarea{width:100%;min-height:52vh;padding:12px;border:1px solid var(--line-hard,var(--line));border-radius:6px;background:var(--surface-2,transparent);color:var(--ink);font:inherit;font-size:16px;line-height:1.5;resize:vertical}
 .ordrow .ordck{flex:none;width:22px;height:22px;margin:0 10px 0 0;accent-color:var(--gold);cursor:pointer}
+.pp-box{padding:10px 14px 4px}.pp-box textarea{min-height:34vh}
 </style>
 </head>
 <body>
@@ -2389,11 +2390,12 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
     <div id="jobsDone"></div>
 
     <div class="subhead" data-acc="labour"><span>Pre-pour</span><span id="pourMeta"></span>
-      <span class="right"><button class="mini" id="rollPourBtn" title="Carry anything still open from the last day over to this one">Carry over</button><button class="mini" data-copy="prepour">Copy</button><button class="mini" data-pdf="prepour">PDF</button></span>
+      <span class="right"><button class="mini" id="rollPourBtn" hidden>Carry over</button><button class="mini" data-copy="prepour">Copy</button><button class="mini" data-pdf="prepour">PDF</button></span>
     </div>
     <input type="file" id="pourPhotoIn" accept="image/*" multiple hidden>
-    <div id="pourList"></div>
-    <form class="addrow" id="pourForm">
+    <label class="mt-box pp-box"><textarea id="pourText" placeholder="&bull; Type a pre-pour item, press return for the next one" spellcheck="true" aria-label="Pre-pour list"></textarea></label>
+    <div id="pourList" hidden></div>
+    <form class="addrow" id="pourForm" hidden>
       <select id="pfPri"><option value="">Normal</option><option value="1">Hold the pour</option></select>
       <input id="pfText" placeholder="What needs fixing before the pour" autocomplete="off">
       <input id="pfWho" class="who" list="crewNames" placeholder="Who" autocomplete="off" spellcheck="false">
@@ -2403,7 +2405,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
     <div class="subhead" data-acc="photos"><span>Photos</span><span id="pourPhotoMeta"></span>
       <span class="right"><button class="mini" id="addPourPhoto" hidden>Camera</button>
       <button class="mini" id="addPourPhotoLib" hidden>Upload</button>
-      <button class="mini" id="matchPourPhotos" title="Work out which item each photo belongs to">Match</button>
+      <button class="mini" id="matchPourPhotos" hidden>Match</button>
       <button class="mini" data-copy="pourphotos">Copy</button>
       <button class="mini" data-pdf="prepour">PDF</button></span></div>
     <div id="pourPhotos"></div>
@@ -3107,7 +3109,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
     <div id="logList"></div>
     <div class="addrow" id="logExport">
       <span class="exp-lab">Take it with you<b id="expMeta"></b></span>
-      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 3 Dec 17:10</span>
+      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 3 Dec 21:50</span>
       <button class="mini" id="expJson">Everything (JSON)</button>
       <button class="mini" id="expCsv">Spreadsheets (CSV)</button>
     </div>
@@ -7549,29 +7551,44 @@ function pourRow(i,n){
       : '')+
     '<button class="del" data-del-pour="'+n+'" title="Remove">&times;</button></div>';
 }
-function renderPour(){
-  var box=el("pourList");if(!box)return;
-  var items=dayPour();
-  var open=items.filter(function(i){return !i.done;});
-  var held=open.filter(function(i){return i.pri;});
-  el("pourMeta").textContent=open.length
-    ? open.length+" to fix"+(held.length?" \u00b7 "+held.length+" holding the pour":"")
-    : (items.length?"all clear":"");
-  if(!items.length){
-    box.innerHTML='<div class="empty"><b>Nothing listed</b></div>';
-  } else {
-    var order=items.map(function(i,n){return [i,n];});
-    order.sort(function(a,b){
-      if(!!a[0].done!==!!b[0].done)return a[0].done?1:-1;
-      if(!!a[0].pri!==!!b[0].pri)return a[0].pri?-1:1;
-      return a[1]-b[1];
-    });
-    box.innerHTML=order.map(function(x){return pourRow(x[0],x[1]);}).join("");
-  }
-  renderPhotos("pour");
-  bindList("pourList","pour","pourtxt",dayPour,savePour,function(i,done){if(done)clearJobPhotos(i,"pour");});
-  bindPourRow();
+/* Pre-pour is one plain box: every line typed is a dot point, and each dot
+   point is one item for that day (so the PDF, copy and counts still work).
+   Photos for the pour sit underneath. */
+var PP_DOT="\u2022 ",ppT=null;
+function ppLines(v){return String(v||"").split("\n").map(function(l){return l.replace(/^\s*(?:[\u2022\-\*\u00b7.]\s*)+/,"").replace(/\s+$/,"");});}
+function ppText(items){return items.map(function(i){return PP_DOT+(i.text||"");}).join("\n");}
+function ppDots(ta){
+  /* keep every line starting with a dot, and the cursor where it was */
+  var before=ta.value.slice(0,ta.selectionStart),li=before.split("\n").length-1;
+  var raw=ta.value.split("\n"),L=raw.map(function(l){return l.replace(/^\s*(?:[\u2022\-\*\u00b7.]\s?)+/,"");});
+  var curOff=before.split("\n").pop().replace(/^\s*(?:[\u2022\-\*\u00b7.]\s?)+/,"").length;
+  var out=L.map(function(l){return PP_DOT+l;}).join("\n");
+  if(out!==ta.value){ta.value=out;var pos=0;for(var i=0;i<li;i++)pos+=L[i].length+PP_DOT.length+1;pos+=PP_DOT.length+curOff;ta.setSelectionRange(pos,pos);}
 }
+function ppSave(){
+  var ta=el("pourText");if(!ta)return;
+  var old=dayPour(),used={};
+  var items=ppLines(ta.value).filter(function(l){return l.trim();}).map(function(t){
+    /* a line that hasn't changed keeps its item (and any photos already on it) */
+    for(var n=0;n<old.length;n++)if(!used[n]&&(old[n].text||"")===t){used[n]=1;return old[n];}
+    return {text:t,done:false};
+  });
+  if(JSON.stringify(items.map(function(i){return i.text;}))===JSON.stringify(old.map(function(i){return i.text;})))return;
+  savePour(items);
+}
+function renderPour(){
+  var ta=el("pourText");if(!ta)return;
+  var items=dayPour();
+  el("pourMeta").textContent=items.length?items.length+" point"+(items.length>1?"s":""):"";
+  if(document.activeElement!==ta)ta.value=items.length?ppText(items):"";
+  renderPhotos("pour");
+}
+(function(){
+  var ta=el("pourText");if(!ta)return;
+  ta.addEventListener("focus",function(){if(!ta.value){ta.value=PP_DOT;ta.setSelectionRange(2,2);}});
+  ta.addEventListener("input",function(){ppDots(ta);clearTimeout(ppT);ppT=setTimeout(ppSave,900);});
+  ta.addEventListener("blur",function(){clearTimeout(ppT);ppSave();if(ta.value.trim()===PP_DOT.trim())ta.value="";});
+})();
 function bindPourRow(){
   var box=el("pourList");if(!box)return;
   Array.prototype.forEach.call(box.querySelectorAll("[data-pourpri]"),function(b){
