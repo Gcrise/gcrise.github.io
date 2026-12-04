@@ -1078,9 +1078,26 @@ async function loadPre(){
     ls(K_PRE,{day:D,d:{type:d.type,risk:d.risk,weather:d.weather,works:d.works,finishes:d.finishes,safety:d.safety,by:d.by},lifts:liftTxt,dels:delTxt,open:open.join("\n")});
   }catch(e){}
   render();
+  try{preNudge();}catch(e){}
 }
 function preToday(){var P=ls(K_PRE);return P&&P.day===today()&&!P.none?P:null;}
-function preSigned(){return ls(K_PRESIGNED)===today();}
+/* What a signature covers. A daily prestart is signed once a day. A HIGH RISK
+   prestart is its own thing: signing the daily one earlier doesn't cover it, and
+   if the high risk works are changed it has to be signed again. */
+function preVer(){var P=preToday();if(!P||!P.d||P.d.type!=="hr")return "std";
+  var t=String(P.d.risk||""),h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return "hr:"+h;}
+function preSigned(){
+  var S=ls(K_PRESIGNED);if(typeof S==="string")S={day:S,ver:"std"};
+  if(!S||S.day!==today())return false;
+  var v=preVer();return v==="std"||S.ver===v;
+}
+/* a high risk prestart comes up by itself for anyone already signed in */
+function preNudge(){
+  var cur=ls(K_CUR),P=preToday();
+  if(!cur||cur.day!==today()||cur.kind==="visitor"||!P||!P.d||P.d.type!=="hr"||preSigned())return;
+  if($("vMain").hidden||!$("vPre").hidden)return;          /* not while they're in the middle of something else */
+  showPre(null);
+}
 var prP=null;
 function showPre(p){
   var P=preToday();prP=p;show("vPre");
@@ -1098,8 +1115,8 @@ $("prGo").addEventListener("click",function(){
   var nm=$("prName").value.trim();if(nm.length<3){$("prMsg").textContent="Type your full name.";return;}
   if(pads.prPad.empty()){$("prMsg").textContent="Sign in the box with your finger.";return;}
   var m=ls(K_ME)||{},co=(prP&&prP.co)||m.co||"";
-  enqueue({t:"post",table:"prestart_sign",row:{day:today(),name:nm,company:coName(co)||co||"-",sig:pads.prPad.data()}});
-  ls(K_PRESIGNED,today());
+  enqueue({t:"post",table:"prestart_sign",row:{day:today(),name:nm,company:coName(co)||co||"-",sig:pads.prPad.data(),kind:preVer()==="std"?"daily":"hr"}});
+  ls(K_PRESIGNED,{day:today(),ver:preVer()});
   var p=prP;prP=null;show(null);if(p)finishSignIn(p);
 });
 $("goPre").addEventListener("click",function(){if(preToday())showPre(null);});

@@ -80,7 +80,7 @@ function loadPrestart(){
   ]).then(function(R){
     var d=(R[0][0]&&R[0][0].data)||null;
     if(!d){ if(!shownOnce) el("body").innerHTML='<p class="muted">The prestart for this day has not been started yet. This page will fill in as soon as it is.</p>'; return; }
-    shownOnce=true;
+    shownOnce=true;window.__preType=d.type==="hr"?"hr":"daily";
     var lifts=R[1].filter(function(b){return b.type!=="del"&&b.crane!=="none";}), dels=R[1].filter(function(b){return b.type==="del"||b.crane==="none";});
     var by={}; lifts.forEach(function(b){var k=b.co2?b.co+"/"+b.co2:b.co,s=b.start_min,e=s+(+b.dur||0),g=by[k]||(by[k]={k:k,s:s,e:e,n:0,w:[]});g.s=Math.min(g.s,s);g.e=Math.max(g.e,e);g.n+=Math.max(1,+b.qty||1);var w=String(b.descr||"").split(/\s+-\s+|\(/)[0].trim();if(w&&g.w.indexOf(w)<0)g.w.push(w);});
     var liftTxt=Object.keys(by).map(function(k){return by[k];}).sort(function(a,b){return a.s-b.s;}).map(function(g){return hm(g.s)+"-"+hm(g.e)+"  "+g.k+"  "+g.n+(g.n===1?" lift":" lifts")+(g.w.length?" - "+g.w.join(", "):"");}).join("\n");
@@ -130,7 +130,7 @@ el("go").onclick=function(){
   if(!el("ok").checked){msg.textContent="Tick the box to say you were briefed.";return;}
   var b=el("go");b.disabled=true;msg.style.color="var(--ink3)";msg.textContent="Signing…";
   fetch(URL_+"/rest/v1/prestart_sign",{method:"POST",headers:Object.assign({"Content-Type":"application/json","Prefer":"return=minimal"},H),
-    body:JSON.stringify({day:DAY,name:nm,company:co,sig:cv.toDataURL("image/png")})})
+    body:JSON.stringify({day:DAY,name:nm,company:co,sig:cv.toDataURL("image/png"),kind:window.__preType||"daily"})})
   .then(function(r){
     if(!r.ok) throw new Error(r.status);
     try{localStorage.setItem("elise.sign.me",JSON.stringify({n:nm,c:co}));}catch(e){}

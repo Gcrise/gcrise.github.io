@@ -3109,7 +3109,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
     <div id="logList"></div>
     <div class="addrow" id="logExport">
       <span class="exp-lab">Take it with you<b id="expMeta"></b></span>
-      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 3 Dec 21:50</span>
+      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 5 Dec 06:05</span>
       <button class="mini" id="expJson">Everything (JSON)</button>
       <button class="mini" id="expCsv">Spreadsheets (CSV)</button>
     </div>
@@ -6655,7 +6655,7 @@ function signUrl(day){ return location.origin+location.pathname.replace(/board\/
 function loadSigns(day){
   if(signBusy[day]) return; signBusy[day]=true;
   var signed=!!(window.eliseAuth&&window.eliseAuth.canWrite());
-  jlGet(JL_REST+"prestart_sign?day=eq."+day+"&order=at.asc&select="+(signed?"*":"id,name,company,at"))
+  jlGet(JL_REST+"prestart_sign?day=eq."+day+"&order=at.asc&select="+(signed?"*":"id,name,company,at,kind"))
     .then(function(r){return r.ok?r.json():[];}).catch(function(){return [];})
     .then(function(rows){ SIGNS[day]=rows||[]; signBusy[day]=false; paintSigns(day); });
 }
@@ -6665,11 +6665,12 @@ function paintSigns(day){
   var L=SIGNS[day]||[], box=el("preSigns"); if(!box) return;
   box.innerHTML=L.length?L.map(function(r){
     var t=new Date(r.at);
-    return '<div class="signrow"><span class="nm"><b>'+esc(r.name)+'</b><small>'+esc(r.company||"")+'</small></span>'+
+    return '<div class="signrow"><span class="nm"><b>'+esc(r.name)+'</b><small>'+esc(r.company||"")+(r.kind==="hr"?' \u00b7 HIGH RISK':(preDoc().type==="hr"?' \u00b7 DAILY ONLY':''))+'</small></span>'+
       (r.sig?'<img src="'+esc(r.sig)+'" alt="Signature of '+esc(r.name)+'">':'')+
       '<span class="t">'+esc(fmtClock(t.getHours()*60+t.getMinutes()))+'</span></div>';
   }).join(""):'<p class="prenote">Nobody has signed yet.</p>';
-  var m=el("preSignMeta"); if(m) m.textContent=L.length?L.length+" signed":"";
+  var hrN=L.filter(function(r){return r.kind==="hr";}).length;
+  var m=el("preSignMeta"); if(m) m.textContent=L.length?(preDoc().type==="hr"?hrN+" signed the high risk \u00b7 "+(L.length-hrN)+" daily only":L.length+" signed"):"";
 }
 setInterval(function(){ if(state.view==="prestart"&&document.visibilityState==="visible") loadSigns(state.date); },20000);
 document.addEventListener("click",function(e){
@@ -6714,7 +6715,7 @@ function sigPad(day){
       if(!inked){toast("Sign in the white box");return;}
       b.disabled=true;
       fetch(JL_REST+"prestart_sign",{method:"POST",headers:Object.assign({},JLH(),{"Content-Type":"application/json","Prefer":"return=minimal"}),
-        body:JSON.stringify({day:day,name:nm,company:co,sig:cv.toDataURL("image/png")})})
+        body:JSON.stringify({day:day,name:nm,company:co,sig:cv.toDataURL("image/png"),kind:preDoc().type==="hr"?"hr":"daily"})})
       .then(function(r){ if(!r.ok) throw new Error(r.status); w.remove(); toast("Signed - thanks "+nm); signBusy[day]=false; loadSigns(day); })
       .catch(function(){ b.disabled=false; toast("Didn't save - try again"); });
     }
@@ -9064,7 +9065,7 @@ async function buildPDF(which){
     var sg=[];
     try{
       var signedIn=!!(window.eliseAuth&&window.eliseAuth.canWrite());
-      var rs=await jlGet(JL_REST+"prestart_sign?day=eq."+state.date+"&order=at.asc&select="+(signedIn?"*":"id,name,company,at"));
+      var rs=await jlGet(JL_REST+"prestart_sign?day=eq."+state.date+"&order=at.asc&select="+(signedIn?"*":"id,name,company,at,kind"));
       sg=rs.ok?await rs.json():[];
     }catch(e){ sg=SIGNS[state.date]||[]; }
     if(!sg.length) none("Nobody signed.");
@@ -9072,7 +9073,7 @@ async function buildPDF(which){
       brk(14);
       var t=new Date(r.at);
       doc.setTextColor(43,41,38);doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.text(String(r.name||""),M,y);
-      doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.text(String(r.company||""),M+60,y);
+      doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.text(String(r.company||"")+(r.kind==="hr"?"":"  (daily only)"),M+60,y);
       doc.text(fmtClock(t.getHours()*60+t.getMinutes()),M+110,y);
       if(r.sig){ try{ doc.addImage(r.sig,"PNG",M+128,y-7,40,12); }catch(e){} }
       else { doc.setDrawColor(200,196,186);doc.line(M+128,y+1,M+168,y+1); }
