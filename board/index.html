@@ -2952,6 +2952,16 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
         <div id="tsMusterBox" hidden></div>
         <div class="subhead"><span>Signed out today</span><span id="tsNOut"></span></div>
         <div id="tsOff"></div>
+        <div class="ts-grid">
+          <div class="ts-card">
+            <h3>Sign someone in <span>no phone on them</span></h3>
+            <label>Company<select id="tsOneCo"></select></label>
+            <label>Full name<input id="tsOneName" autocomplete="off" placeholder="First and last name"></label>
+            <label>Mobile <span class="opt">optional</span><input id="tsOnePhone" type="tel" inputmode="tel" autocomplete="off"></label>
+            <label>Signing in as<select id="tsOneKind"><option value="gate">Subcontractor</option><option value="visitor">Visitor</option></select></label>
+            <button type="button" class="addbtn" id="tsOneGo">Sign them in</button>
+          </div>
+        </div>
         <div class="ts-grid" hidden style="display:none">
           <div class="ts-card">
             <h3>Sign a crew in <span>at the prestart</span></h3>
@@ -3109,7 +3119,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
     <div id="logList"></div>
     <div class="addrow" id="logExport">
       <span class="exp-lab">Take it with you<b id="expMeta"></b></span>
-      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 5 Dec 06:05</span>
+      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 7 Dec 06:50</span>
       <button class="mini" id="expJson">Everything (JSON)</button>
       <button class="mini" id="expCsv">Spreadsheets (CSV)</button>
     </div>
@@ -10822,6 +10832,7 @@ async function tsPatch(ids,body){
 }
 function renderTester(){
   if(!el("tsCrewCo").options.length)el("tsCrewCo").innerHTML=tsCoOpts();
+  if(!el("tsOneCo").options.length)el("tsOneCo").innerHTML=tsCoOpts();
   if(!el("tsQR").firstChild&&window.qrcode){var q=qrcode(0,"M");q.addData(TS_URL);q.make();el("tsQR").innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});}
   el("tsUrl").textContent=TS_URL;el("tsPoster").href=TS_URL+"poster.html";el("tsOpen").href=TS_URL;
   var signed=tsSigned(),needAuth=tsv!=="home"&&tsv!=="gate";
@@ -10885,6 +10896,23 @@ function renderTester(){
     }).join("")+'<button type="button" class="ts-btn ts-ghost" id="tsMusterEnd" style="margin-top:8px">End muster</button>';
   } else mb.hidden=true;
 }
+/* Sign in someone who has no phone on them. Goes on as a normal sign-in under
+   their own name, so they show on site, in the muster and in attendance. The
+   server links them to their ELISE induction by mobile if one is given, else by
+   first + last name; if there's none the usual red flag shows. */
+el("tsOneGo").addEventListener("click",async function(){
+  if(!tsSigned()){toast("Sign in to the board first");return;}
+  var nm=el("tsOneName").value.trim().replace(/\s+/g," "),ph=el("tsOnePhone").value.trim(),kind=el("tsOneKind").value,co=el("tsOneCo").value;
+  if(nm.length<3||nm.indexOf(" ")<0){toast("Put their first and last name in");return;}
+  var day=iso(new Date());
+  if((ts.rows||[]).some(function(x){return !x.out_at&&x.co===co&&String(x.name||"").trim().toLowerCase()===nm.toLowerCase();})){toast(nm+" is already signed in");return;}
+  var b=this;b.disabled=true;
+  var row={client_id:tsRid(12),token:tsRid(16),day:day,kind:kind,co:co,name:nm,phone:ph||null,n:1,inducted:false,at:new Date().toISOString()};
+  var r=await eliseAuth.rest("site_signin",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify(row)});
+  b.disabled=false;
+  if(!r.ok){toast(navigator.onLine?"Couldn't sign them in - try again":"No signal - couldn't sign them in");return;}
+  el("tsOneName").value="";el("tsOnePhone").value="";toast(nm+" signed in");tsFetch();
+});
 el("tsCrewGo").addEventListener("click",async function(){
   if(!tsSigned()){toast("Sign in to the board first");return;}
   var nm=el("tsCrewName").value.trim(),n=parseInt(el("tsCrewN").value,10);
