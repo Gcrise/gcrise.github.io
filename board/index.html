@@ -2188,6 +2188,11 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
 .k3-t .hd i .k3u{text-decoration:none;font-size:.5em;opacity:.65;margin-left:2px}
 .k3-t .hd i{font-style:normal;font-family:'Archivo Narrow',sans-serif;font-weight:700;font-size:20px;color:var(--ink)}
 .k3-t small{font-size:10px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+/* wind tile: green while it's under the crane limit, red when it's over.
+   "later" = fine right now but forecast over the limit later today: the reading stays green, the warning line is red */
+.k3-t.good{border-color:var(--ok)}.k3-t.good .hd b,.k3-t.good .hd i{color:var(--ok)}
+.k3-t.red.later .hd i{color:var(--ok)}
+.nowstrip .nswx .wv.over{color:var(--alarm)}.nowstrip .nswx .wv.good{color:var(--ok)}
 .k3-t.red{border-color:var(--crit)}.k3-t.red .hd b,.k3-t.red .hd i,.k3-t.red small.r{color:var(--crit)}
 .k3-t .ok{color:var(--ok)!important}
 .k3-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.k3-bar i{display:block;height:100%;background:var(--gold)}
@@ -3123,7 +3128,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
     <div id="logList"></div>
     <div class="addrow" id="logExport">
       <span class="exp-lab">Take it with you<b id="expMeta"></b></span>
-      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 8 Dec 06:05</span>
+      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 8 Dec 06:15</span>
       <button class="mini" id="expJson">Everything (JSON)</button>
       <button class="mini" id="expCsv">Spreadsheets (CSV)</button>
     </div>
@@ -6088,7 +6093,7 @@ function renderK3(){
     var nx=isToday?((d.getHours()+d.getMinutes()/60-H[0].h)/(H[H.length-1].h-H[0].h)*100):-5;
     var lim=30-(CRANE_WIND/mxw)*28;
     var hr=function(x){var a=x%12||12;return a+(x<12?"am":"pm");};
-    T.push('<button type="button" class="k3-t'+(ov.txt?" red":"")+'" data-go="weather"><div class="hd"><b>'+(WX.high?"Wind at "+CRANE_H+" m":"Wind")+'</b><i>'+Math.round(cn.w)+'<s class="k3u">km/h</s> '+ms(cn.w)+'<s class="k3u">m/s</s></i></div><svg class="k3-sp" viewBox="0 0 100 30" preserveAspectRatio="none"><line x1="0" y1="'+lim.toFixed(1)+'" x2="100" y2="'+lim.toFixed(1)+'" stroke="var(--crit)" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="M'+pts+'" fill="none" stroke="var(--gold)" stroke-width="2" vector-effect="non-scaling-stroke"/>'+(nx>=0&&nx<=100?'<line x1="'+nx.toFixed(1)+'" y1="0" x2="'+nx.toFixed(1)+'" y2="30" stroke="var(--alarm)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>':'')+'</svg><small>Gust '+Math.round(pk.g||0)+' km/h ('+ms(pk.g||0)+' m/s) @ '+hr(pk.h)+'</small>'+(ov.txt?'<small class="k3-wover">'+esc(ov.txt)+'</small>':'')+'</button>');
+    T.push('<button type="button" class="k3-t'+(ov.txt?" red":" good")+(ov.txt&&!ov.now&&state.date===iso(new Date())?" later":"")+'" data-go="weather"><div class="hd"><b>'+(WX.high?"Wind at "+CRANE_H+" m":"Wind")+'</b><i>'+Math.round(cn.w)+'<s class="k3u">km/h</s> '+ms(cn.w)+'<s class="k3u">m/s</s></i></div><svg class="k3-sp" viewBox="0 0 100 30" preserveAspectRatio="none"><line x1="0" y1="'+lim.toFixed(1)+'" x2="100" y2="'+lim.toFixed(1)+'" stroke="var(--crit)" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="M'+pts+'" fill="none" stroke="var(--gold)" stroke-width="2" vector-effect="non-scaling-stroke"/>'+(nx>=0&&nx<=100?'<line x1="'+nx.toFixed(1)+'" y1="0" x2="'+nx.toFixed(1)+'" y2="30" stroke="var(--alarm)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>':'')+'</svg><small>Gust '+Math.round(pk.g||0)+' km/h ('+ms(pk.g||0)+' m/s) @ '+hr(pk.h)+'</small>'+(ov.txt?'<small class="k3-wover">'+esc(ov.txt)+'</small>':'')+'</button>');
   }else T.push('<button type="button" class="k3-t" data-go="weather"><div class="hd"><b>Wind</b><i>&ndash;</i></div><small>'+(WX.state==="loading"?"Reading forecast":"No forecast")+'</small></button>');
   /* prestart signatures */
   if(!SIGNS[state.date]&&!signBusy[state.date])try{loadSigns(state.date);}catch(e){}
@@ -10251,7 +10256,7 @@ function wxChip(){
   if(w.code!=null&&WXCODE[w.code])
     big+='<span class="wsym" title="'+esc(WXCODE[w.code])+'">'+wxIcon(w.code,new Date().getHours())+'</span>';
   if(w.temp!=null)big+='<span class="wt">'+Math.round(w.temp)+'\u00b0</span>';
-  if(w.wind!=null)big+='<span class="wv">'+(wxCompass(w.dir)?esc(wxCompass(w.dir))+" ":"")+
+  if(w.wind!=null)big+='<span class="wv '+(Math.max(w.wind||0,w.gust||0)>=CRANE_WIND?"over":"good")+'" title="Crane limit '+CRANE_WIND+' km/h">'+(wxCompass(w.dir)?esc(wxCompass(w.dir))+" ":"")+
     Math.round(w.wind)+'<s>km/h</s><em class="wms">'+ms(w.wind)+'<s>m/s</s></em></span>';
   if(!big)return "";
   var sub=[];
