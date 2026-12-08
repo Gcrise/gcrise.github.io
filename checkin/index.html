@@ -378,6 +378,7 @@ async function send(job){
 }
 /* the server refused a form (bad data): show it as failed so they can redo it */
 function markDropped(job){
+  if(job.table==="prestart_sign"){try{localStorage.removeItem(K_PRESIGNED);}catch(e){}}
   if(job.table==="site_worker"){var m=ls(K_ME)||{};if(m.worker&&m.worker.id===job.row.client_id){m.worker.status="error";ls(K_ME,m);}}
   if(job.table==="site_permit"||job.table==="site_plant"){var y=my(),L=job.table==="site_permit"?y.permits:y.plant;L.forEach(function(x){if(x.id===job.row.client_id)x.status="error";});ls(K_MY,y);}
 }
@@ -1060,7 +1061,7 @@ $("geoNo").hidden=true;
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(geoCheck,800);});
 setTimeout(function(){geoAskShow();geoCheck();},1200);
 /* ---------- today's site prestart: every worker reads and signs it before signing in, once a day ---------- */
-var K_PRE="elise_ci_pre",K_PRESIGNED="elise_ci_presigned";
+var K_PRE="elise_ci_pre",K_PRESIGNED="elise_ci_presigned2";
 function getJ(u){return fetch(URL_+"/rest/v1/"+u,{headers:{"apikey":KEY,"Authorization":"Bearer "+KEY}}).then(function(r){return r.ok?r.json():[];});}
 function hm(m){var h=Math.floor(m/60),mi=m%60,ap=h<12?"am":"pm";return (h%12||12)+(mi?":"+pad(mi):"")+ap;}
 async function loadPre(){
