@@ -2729,23 +2729,23 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
       <button type="button" data-ptype="daily">Daily prestart</button><button type="button" data-ptype="hr">High risk prestart</button>
     </div>
 
-    <div class="subhead" data-acc="prestart"><span>Weather</span><span id="preWxMeta"></span></div>
-    <div class="addrow top prewx"><span class="prewx-ico" id="preWxIco"></span><input id="preWeather" placeholder="Fine, 26, light NE &mdash; or wet, windy, hot" autocomplete="off"></div>
-    <div id="preWx"></div>
+    <div class="subhead" data-acc="prestart"><span>High risk works</span></div>
+    <div class="addrow top"><textarea id="preRisk" rows="1" placeholder="Crane over the street, open penetrations, hot works &mdash; or none"></textarea></div>
 
     <div class="subhead" data-acc="prestart"><span><label for="preWorks">Structures</label></span><span>Site works</span></div>
     <div class="addrow top"><textarea id="preWorks" rows="3" placeholder="Formwork, reo, PT, pours, precast &mdash; by level"></textarea></div>
     <div class="subhead" data-acc="prestart"><span><label for="preFinishes">Finishes</label></span><span>Site works</span></div>
     <div class="addrow top"><textarea id="preFinishes" rows="3" placeholder="Services, framing, sheeting, tiling, painting &mdash; by level"></textarea></div>
 
+    <div class="subhead" data-acc="prestart"><span>Weather</span><span id="preWxMeta"></span></div>
+    <div class="addrow top prewx"><span class="prewx-ico" id="preWxIco"></span><input id="preWeather" placeholder="Fine, 26, light NE &mdash; or wet, windy, hot" autocomplete="off"></div>
+    <div id="preWx"></div>
+
     <div class="subhead" data-acc="prestart"><span>Deliveries for the day</span><span id="preDelMeta"></span></div>
     <div id="preDels"></div>
 
     <div class="subhead" data-acc="prestart"><span>Crane lifts for the day</span><span id="preLiftMeta"></span></div>
     <div id="preLifts"></div>
-
-    <div class="subhead" data-acc="prestart"><span>High risk works</span></div>
-    <div class="addrow top"><textarea id="preRisk" rows="1" placeholder="Crane over the street, open penetrations, hot works &mdash; or none"></textarea></div>
 
     <div class="subhead" data-acc="prestart"><span>Safety</span><span id="preSafeMeta"></span></div>
     <div id="preSafeList"></div>
@@ -3155,7 +3155,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
     <div id="logList"></div>
     <div class="addrow" id="logExport">
       <span class="exp-lab">Take it with you<b id="expMeta"></b></span>
-      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 10 Dec 06:20</span>
+      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 10 Dec 06:30</span>
       <button class="mini" id="expJson">Everything (JSON)</button>
       <button class="mini" id="expCsv">Spreadsheets (CSV)</button>
     </div>
@@ -8712,10 +8712,11 @@ function sectionText(which){
       if(!body||!body.length){ o.push("-"); return; }
       [].concat(body).forEach(function(l){ o.push(l); });
     }
-    blk("Weather", (pd.weather||wxLine(state.date))?[pd.weather||wxLine(state.date)]:null);
     blk("Type", [pd.type==="hr"?"High risk prestart":"Daily prestart"]);
+    blk("High risk works", pd.risk?pd.risk.split(/\n+/):null);
     blk("Structures", pd.works?pd.works.split(/\n+/):null);
     blk("Finishes", pd.finishes?pd.finishes.split(/\n+/):null);
+    blk("Weather", (pd.weather||wxLine(state.date))?[pd.weather||wxLine(state.date)]:null);
     var sfy=preStanding().map(function(i){return "- "+i.text;});
     if(pd.safety) sfy=sfy.concat(pd.safety.split(/\n+/).map(function(l){return "- "+l;}));
     function bl(b){
@@ -8724,7 +8725,6 @@ function sectionText(which){
     }
     blk("Deliveries for the day", rws.filter(function(b){return b.type==="del";}).map(bl));
     blk("Crane lifts for the day", rws.filter(function(b){return b.type==="lift";}).map(bl));
-    blk("High risk works", pd.risk?pd.risk.split(/\n+/):null);
     blk("Safety", sfy);
     if(pd.note)blk("Notes",["- "+pd.note]);
     o.push("", pd.at ? "Signed off by "+(pd.by||"-")+" "+stamp(pd.at) : "NOT SIGNED OFF");
@@ -8928,7 +8928,7 @@ async function buildPDF(which){
       doc.setFont("helvetica","bold");doc.setFontSize(8.5);doc.setTextColor(43,41,38);
       doc.text("Prestart signed off by "+(pdw.by||"-")+" at "+fmtClock(sd.getHours()*60+sd.getMinutes()),M,y); y+=6; }
     var stdChecks=preStanding().map(function(i){ return i.text; }).join("\n");
-    [["Weather",pdw.weather],["Structures",pdw.works],["Finishes",pdw.finishes],["High risk works",pdw.risk],["Safety",stdChecks],["Safety notes",pdw.safety||lastSafety(state.date)]].forEach(function(g){
+    [["High risk works",pdw.risk],["Structures",pdw.works],["Finishes",pdw.finishes],["Weather",pdw.weather],["Safety",stdChecks],["Safety notes",pdw.safety||lastSafety(state.date)]].forEach(function(g){
       if(!g[1]&&(g[0]==="Safety notes"||g[0]==="Weather")) return;
       head((g[0]==="Structures"||g[0]==="Finishes")?"Site works — "+g[0]:g[0]);
       if(!g[1]){none("Nothing written.");return;}
