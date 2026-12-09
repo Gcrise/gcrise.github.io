@@ -2265,7 +2265,10 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
 .ordrow .ordck{flex:none;width:22px;height:22px;margin:0 10px 0 0;accent-color:var(--gold);cursor:pointer}
 #bdMic.on{background:#d9534f;border-color:#d9534f;color:#fff}
 .bd-grid{grid-template-columns:1fr}.bd-grid textarea{min-height:40vh}
-#bdOld{padding:0 14px 14px}.bd-old{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+#bdOld,#bdSum{padding:0 14px 14px}#bdSum:empty{display:none}.bd-sum ul{margin:0;padding-left:20px;font-size:16px;line-height:1.6}.bd-sum{padding:12px 14px;border:1px solid var(--gold,var(--line));border-radius:6px}
+.bd-old .bd-sum{margin-bottom:10px}
+.bd-old div.bd-raw{opacity:.75}
+.bd-old{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .bd-old b{display:block;font-family:var(--f-cond,inherit);font-size:14px;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;color:var(--gold,inherit);margin-bottom:6px}
 .bd-old div{white-space:pre-wrap;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
 .pp-box{padding:10px 14px 4px}.pp-box textarea{min-height:34vh}
@@ -2802,6 +2805,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
     <div class="mt-grid bd-grid">
       <label class="mt-box"><span id="bdDay">Today</span><textarea id="bdTxt" placeholder="Type anything on your mind today" spellcheck="true"></textarea></label>
     </div>
+    <div id="bdSum"></div>
     <div id="bdOld"></div>
   </div>
 </section>
@@ -3144,7 +3148,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
     <div id="logList"></div>
     <div class="addrow" id="logExport">
       <span class="exp-lab">Take it with you<b id="expMeta"></b></span>
-      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 9 Dec 15:40</span>
+      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 9 Dec 15:50</span>
       <button class="mini" id="expJson">Everything (JSON)</button>
       <button class="mini" id="expCsv">Spreadsheets (CSV)</button>
     </div>
@@ -8240,7 +8244,7 @@ el("mtClear").addEventListener("click",function(){var b=this;
 /* Daily brain dump: one plain box per day (Brisbane date). Typing is kept on this
    device and saved to the board (config "braindump" {days:{date:text}}) a moment
    after you stop. Earlier days show underneath, newest first. */
-var BD={days:{},ts:0},bdRef=null,bdT=null,BD_K="elise_braindump_draft";
+var BD={days:{},sum:{},ts:0},bdRef=null,bdT=null,BD_K="elise_braindump_draft";
 function bdToday(){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Australia/Brisbane"}).format(new Date());}catch(e){return new Date().toISOString().slice(0,10);}}
 function bdNice(d){var x=new Date(d+"T12:00:00");return x.toLocaleDateString("en-AU",{weekday:"long",day:"numeric",month:"long",year:"numeric"});}
 function bdLocal(v){try{if(v===undefined)return JSON.parse(localStorage.getItem(BD_K)||"null");localStorage.setItem(BD_K,JSON.stringify(v));}catch(e){}return null;}
@@ -8251,24 +8255,27 @@ function bdShow(){
   el("bdDay").textContent="Today \u00b7 "+bdNice(t);
   var n=(BD.days[t]||"").split("\n").filter(function(l){return l.trim();}).length,tl=el("dyDump");
   if(tl)tl.textContent=n?n+" line"+(n>1?"s":"")+" today":"Nothing typed today";
-  el("bdOld").innerHTML=Object.keys(BD.days).filter(function(d){return d!==t&&(BD.days[d]||"").trim();}).sort().reverse().slice(0,60).map(function(d){
-    return '<div class="bd-old"><b>'+esc(bdNice(d))+'</b><div>'+esc(BD.days[d])+'</div></div>';}).join("");
+  function sumHtml(d){var x=((BD.sum||{})[d]||"").split("\n").map(function(l){return l.replace(/^[-\u2022*\s]+/,"").trim();}).filter(Boolean);
+    return x.length?'<div class="bd-sum"><b>Meeting points</b><ul>'+x.map(function(l){return "<li>"+esc(l)+"</li>";}).join("")+'</ul></div>':"";}
+  el("bdSum").innerHTML=sumHtml(t).replace('<div class="bd-sum"><b>','<div class="bd-sum bd-old" style="margin-top:0;border-top:1px solid var(--gold,var(--line))"><b>');
+  el("bdOld").innerHTML=Object.keys(BD.days).filter(function(d){return d!==t&&((BD.days[d]||"").trim()||((BD.sum||{})[d]||"").trim());}).sort().reverse().slice(0,60).map(function(d){
+    return '<div class="bd-old"><b>'+esc(bdNice(d))+'</b>'+sumHtml(d)+'<div class="bd-raw">'+esc(BD.days[d]||"")+'</div></div>';}).join("");
 }
 function bdState(t){var m=el("bdState");if(m)m.textContent=t;}
-(function(){var d=bdLocal();if(d&&d.days){BD.days=d.days;BD.ts=d.ts||0;BD.dirty=!!d.dirty;}bdShow();})();
+(function(){var d=bdLocal();if(d&&d.days){BD.days=d.days;BD.sum=d.sum||{};BD.ts=d.ts||0;BD.dirty=!!d.dirty;}bdShow();})();
 if(window.claude&&window.claude.use) window.claude.use("db").then(function(db){
   if(!db) return; bdRef=db.collection("config").doc("braindump");
   bdRef.onSnapshot(function(sn){var d=sn&&sn.data&&sn.data();if(!d)return;
     if(BD.dirty&&(BD.ts||0)>=(d.ts||0)){
       /* unsent typing on this device wins for today; keep every other day from the board */
-      var t=bdToday(),mine=BD.days[t];BD.days=Object.assign({},d.days||{});BD.days[t]=mine||"";bdSave();return;}
-    BD={days:d.days||{},ts:d.ts||0};bdLocal(BD);bdShow();bdState("");});
+      var t=bdToday(),mine=BD.days[t];BD.days=Object.assign({},d.days||{});BD.days[t]=mine||"";BD.sum=d.sum||{};bdSave();return;}
+    BD={days:d.days||{},sum:d.sum||{},ts:d.ts||0};bdLocal(BD);bdShow();bdState("");});
 }).catch(function(){});
 function bdSave(){
   var can=!!(window.eliseAuth&&window.eliseAuth.canWrite());
   if(!bdRef||!can){bdState(can?"Saved on this device":"Saved on this device \u00b7 sign in (padlock) to save to the board");return;}
   bdState("Saving");
-  bdRef.set({days:BD.days,ts:BD.ts||Date.now()}).then(function(){BD.dirty=false;bdLocal(BD);bdState("Saved");},function(){bdState("Saved on this device \u00b7 not sent yet");});
+  bdRef.set({days:BD.days,sum:BD.sum||{},ts:BD.ts||Date.now()}).then(function(){BD.dirty=false;bdLocal(BD);bdState("Saved");},function(){bdState("Saved on this device \u00b7 not sent yet");});
 }
 function bdTyped(){
   var a=el("bdTxt"),d=a.dataset.day||bdToday();BD.days[d]=a.value;BD.ts=Date.now();BD.dirty=true;bdLocal(BD);
@@ -8300,7 +8307,7 @@ setInterval(function(){var a=el("bdTxt");if(a&&a.dataset.day!==bdToday()&&docume
   }
 })();
 el("bdCopy").addEventListener("click",function(){
-  var t=bdToday(),txt="BRAIN DUMP - "+bdNice(t).toUpperCase()+"\n\n"+((BD.days[t]||"").trim()||"-");
+  var t=bdToday(),txt=((BD.sum||{})[t]||"").trim()?"MEETING POINTS - "+bdNice(t).toUpperCase()+"\n\n"+BD.sum[t].trim():"BRAIN DUMP - "+bdNice(t).toUpperCase()+"\n\n"+((BD.days[t]||"").trim()||"-");
   try{navigator.clipboard.writeText(txt).then(function(){toast("Brain dump copied");},function(){toast("Couldn't copy");});}catch(x){toast("Couldn't copy");}
 });
 /* site-set pour dates, over the programme's - config "pours" {ov:{name:date}} */
