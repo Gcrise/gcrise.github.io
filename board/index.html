@@ -2263,6 +2263,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
 .mt-box>span{font-family:var(--f-cond,inherit);font-size:14px;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;color:var(--gold,inherit)}
 .mt-box textarea{width:100%;min-height:52vh;padding:12px;border:1px solid var(--line-hard,var(--line));border-radius:6px;background:var(--surface-2,transparent);color:var(--ink);font:inherit;font-size:16px;line-height:1.5;resize:vertical}
 .ordrow .ordck{flex:none;width:22px;height:22px;margin:0 10px 0 0;accent-color:var(--gold);cursor:pointer}
+#bdMic.on{background:#d9534f;border-color:#d9534f;color:#fff}
 .bd-grid{grid-template-columns:1fr}.bd-grid textarea{min-height:40vh}
 #bdOld{padding:0 14px 14px}.bd-old{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .bd-old b{display:block;font-family:var(--f-cond,inherit);font-size:14px;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;color:var(--gold,inherit);margin-bottom:6px}
@@ -2797,7 +2798,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
 <section id="v-dump" class="view" hidden>
   <div class="panel">
     <div class="phead" data-acc="prestart"><h2>Daily brain dump</h2><span class="meta" id="bdState"></span>
-      <span class="right"><button class="mini" type="button" id="bdCopy">Copy</button></span></div>
+      <span class="right"><button class="mini" type="button" id="bdMic" hidden>Record</button> <button class="mini" type="button" id="bdCopy">Copy</button></span></div>
     <div class="mt-grid bd-grid">
       <label class="mt-box"><span id="bdDay">Today</span><textarea id="bdTxt" placeholder="Type anything on your mind today" spellcheck="true"></textarea></label>
     </div>
@@ -3143,7 +3144,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
     <div id="logList"></div>
     <div class="addrow" id="logExport">
       <span class="exp-lab">Take it with you<b id="expMeta"></b></span>
-      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 9 Dec 15:30</span>
+      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 9 Dec 15:40</span>
       <button class="mini" id="expJson">Everything (JSON)</button>
       <button class="mini" id="expCsv">Spreadsheets (CSV)</button>
     </div>
@@ -8276,6 +8277,28 @@ function bdTyped(){
 el("bdTxt").addEventListener("input",bdTyped);
 el("bdTxt").addEventListener("blur",function(){if(BD.dirty){clearTimeout(bdT);bdSave();}bdShow();});
 setInterval(function(){var a=el("bdTxt");if(a&&a.dataset.day!==bdToday()&&document.activeElement!==a)bdShow();},60000);
+/* voice: the browser's own speech-to-text, where the phone has it. Each finished
+   phrase lands as a new line in today's box and saves like typing does. */
+(function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=el("bdMic");if(!SR||!b)return;
+  b.hidden=false;var rec=null,on=false;
+  function stop(){on=false;b.classList.remove("on");b.textContent="Record";try{rec&&rec.stop();}catch(e){}}
+  /* pointerdown, not click: leaving the box re-flows the header and a click would miss the button */
+  b.addEventListener("pointerdown",function(e){e.preventDefault();toggle();});
+  b.addEventListener("click",function(e){if(e.detail===0)toggle();});
+  function toggle(){
+    if(on){stop();return;}
+    rec=new SR();rec.lang="en-AU";rec.continuous=true;rec.interimResults=false;
+    rec.onresult=function(ev){
+      for(var i=ev.resultIndex;i<ev.results.length;i++){if(!ev.results[i].isFinal)continue;
+        var tx=(ev.results[i][0].transcript||"").trim();if(!tx)continue;
+        var a=el("bdTxt");a.value=(a.value&&!/\n$/.test(a.value)?a.value+"\n":a.value)+tx.charAt(0).toUpperCase()+tx.slice(1);bdTyped();}
+    };
+    rec.onerror=function(ev){if(ev.error==="not-allowed"||ev.error==="service-not-allowed")toast("Allow the microphone for this page");stop();};
+    rec.onend=function(){if(on){try{rec.start();}catch(e){stop();}}};
+    try{rec.start();on=true;b.classList.add("on");b.textContent="Stop";}catch(e){toast("Couldn't start recording");}
+  }
+})();
 el("bdCopy").addEventListener("click",function(){
   var t=bdToday(),txt="BRAIN DUMP - "+bdNice(t).toUpperCase()+"\n\n"+((BD.days[t]||"").trim()||"-");
   try{navigator.clipboard.writeText(txt).then(function(){toast("Brain dump copied");},function(){toast("Couldn't copy");});}catch(x){toast("Couldn't copy");}
