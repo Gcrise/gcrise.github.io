@@ -3008,6 +3008,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
 
     <div data-tsp="ind" hidden>
       <div class="ts-filt"><div class="ts-seg" id="tsWkF"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="pending" aria-pressed="false">Waiting</button><button type="button" data-f="approved" aria-pressed="false">Approved</button><button type="button" data-f="rejected" aria-pressed="false">Not approved</button></div><input type="search" id="tsWkQ" placeholder="Search name, company, phone" aria-label="Search inductions"></div>
+      <p style="margin:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="mini" id="tsWkExp">Export all inductions (PDF)</button><span class="meta" id="tsWkExpS"></span></p>
       <div id="tsWk"></div>
     </div>
 
@@ -3148,7 +3149,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
     <div id="logList"></div>
     <div class="addrow" id="logExport">
       <span class="exp-lab">Take it with you<b id="expMeta"></b></span>
-      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 9 Dec 15:50</span>
+      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 9 Dec 19:20</span>
       <button class="mini" id="expJson">Everything (JSON)</button>
       <button class="mini" id="expCsv">Spreadsheets (CSV)</button>
     </div>
@@ -11128,7 +11129,7 @@ async function tsaFetch(){
   if(!tsSigned())return;
   try{
     var R=await Promise.all([
-      eliseAuth.rest("site_worker?select=id,client_id,name,phone,co,occupation,emp_type,status,submitted_at,expires,reviewed_at,reviewed_by,review_note,white_card,comps,medical,injury,meds&order=submitted_at.desc&limit=1000"),
+      eliseAuth.rest("site_worker?select=id,ind_no,client_id,name,phone,co,occupation,emp_type,status,submitted_at,expires,reviewed_at,reviewed_by,review_note,white_card,comps,medical,injury,meds&order=submitted_at.desc&limit=1000"),
       eliseAuth.rest("site_permit?select=id,client_id,kind,co,name,phone,location,starts,ends,description,status,review_note,reviewed_by,closed_at,submitted_at&order=submitted_at.desc&limit=300"),
       eliseAuth.rest("site_plant?select=id,client_id,co,name,plant_type,make_model,serial,operator,status,next_service,expires,submitted_at,review_note&order=submitted_at.desc&limit=300")]);
     if(R.every(function(r){return r.ok;})){tsa.wk=await R[0].json();tsa.pm=await R[1].json();tsa.pl=await R[2].json();tsa.at=Date.now();}
@@ -11137,9 +11138,11 @@ async function tsaFetch(){
   else if(tsa.wk){var pn=tsa.wk.filter(function(w){return w.status==="pending";}).length+tsa.pm.filter(function(p){return p.status==="pending";}).length+tsa.pl.filter(function(p){return p.status==="pending";}).length;if(window.__tsPend!==pn){window.__tsPend=pn;renderTabs();}}
   try{renderFrontSign();}catch(e){}
 }
+function indNo(n){return "IND-"+(n<100?(n<10?"00":"0"):"")+n;}
 function wkLi(w){
   var tk=(w.comps||[]).filter(function(c){return c.expiry&&c.expiry<tsToday();}).length;
   return '<button type="button" class="ts-li" data-tsopen="worker:'+w.id+'">'+lpTag(w.co)+"<b>"+esc(w.name)+"</b>"+
+    (w.ind_no?' <small style="letter-spacing:.06em">'+indNo(w.ind_no)+"</small>":"")+
     '<span class="st">'+tsSt(wkState(w))+"</span><small>"+esc(tsCoName(w.co))+(w.occupation?" - "+esc(w.occupation):"")+" - "+esc(w.phone)+" - sent "+tsD(w.submitted_at)+
     (w.status==="approved"?" - until "+tsD(w.expires):"")+(tk?' - <span class="ts-exp">'+tk+" ticket"+(tk>1?"s":"")+" expired</span>":"")+(w.medical||w.injury||w.meds?" - health note":"")+"</small></button>";
 }
@@ -11219,7 +11222,7 @@ function drawTsx(){
   if(k==="worker"){
     var st=wkState(w);title=w.name;
     var used={};
-    h+='<p>'+lpTag(w.co)+" "+esc(tsCoName(w.co))+" "+tsSt(st)+(w.status==="approved"?" until "+tsD(w.expires):"")+"</p>";
+    h+='<p>'+lpTag(w.co)+" "+esc(tsCoName(w.co))+" "+tsSt(st)+(w.status==="approved"?" until "+tsD(w.expires):"")+(w.ind_no?" &middot; Induction no. <b>"+indNo(w.ind_no)+"</b>":"")+"</p>";
     var photo=U.filter(function(x){return x.label==="Photo of worker";})[0];
     if(photo){used[photo.client_id]=1;h+='<div class="ts-imgs">'+tsUp(photo)+"</div>";}
     h+='<div class="ts-xs"><h4>General information</h4>'+tsKV([["Mobile",w.phone?'<a href="tel:'+esc(String(w.phone).replace(/[^\d+]/g,""))+'">'+esc(w.phone)+"</a>":""],["Date of birth",tsD(w.dob)],["Address",esc(w.address)],["Employer",esc(w.employer)],["Occupation",esc(w.occupation)],["Employment type",esc(w.emp_type)],["Driving to site",tsYN(w.driving)+(w.rego?" - rego "+esc(w.rego):"")]])+"</div>";
@@ -11280,6 +11283,22 @@ async function tsAct(a){
   toast({approve:"Approved",reject:k==="permit"&&w.status==="approved"?"Permit cancelled":"Marked not approved",close:"Permit closed",remove:"Plant marked off site"}[a]);
   drawTsx();tsaFetch();if(k==="worker")tsFetch();
 }
+/* export every induction as PDFs + a register, zipped - built in this browser */
+function tsScript(src){return new Promise(function(res,rej){var s=document.createElement("script");s.src=src;s.onload=res;s.onerror=function(){rej(new Error("Couldn't load "+src));};document.head.appendChild(s);});}
+el("tsWkExp").addEventListener("click",async function(){
+  var b=this,st=el("tsWkExpS");if(b.disabled)return;
+  if(!tsSigned()){toast("Sign in (padlock) first");return;}
+  b.disabled=true;st.textContent="Getting ready";
+  try{
+    if(!window.jspdf)await tsScript("vendor/jspdf.umd.min.js");
+    if(!window.JSZip)await tsScript("vendor/jszip.min.js");
+    if(!window.eliseIndExport)await tsScript("indexport.js?v=1");
+    var out=await window.eliseIndExport({rest:function(p){return eliseAuth.rest(p);},coName:tsCoName,progress:function(t){st.textContent="Building "+t;}});
+    var a=document.createElement("a"),url=URL.createObjectURL(out.blob);a.href=url;a.download=out.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},60000);
+    st.textContent=out.count+" inductions saved to your downloads as "+out.name+(out.fails.length?" \u00b7 could not build: "+out.fails.join(", "):"");
+  }catch(x){st.textContent=(x&&x.message)||"Export failed";}
+  b.disabled=false;
+});
 document.addEventListener("click",function(e){
   var o=e.target.closest("[data-tsopen]");if(o){var p=o.getAttribute("data-tsopen").split(":");tsOpen(p[0],p[1]);return;}
   if(!tsx)return;
