@@ -2263,7 +2263,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
 .mt-box>span{font-family:var(--f-cond,inherit);font-size:14px;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;color:var(--gold,inherit)}
 .mt-box textarea{width:100%;min-height:52vh;padding:12px;border:1px solid var(--line-hard,var(--line));border-radius:6px;background:var(--surface-2,transparent);color:var(--ink);font:inherit;font-size:16px;line-height:1.5;resize:vertical}
 .ordrow .ordck{flex:none;width:22px;height:22px;margin:0 10px 0 0;accent-color:var(--gold);cursor:pointer}
-.bd-who{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px 0;align-items:center}.bd-who small{letter-spacing:.1em;opacity:.7;margin-right:4px}
+.bd-who{padding:10px 14px 0}.bd-who div{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}.bd-who small{min-width:62px}.bd-who small{letter-spacing:.1em;opacity:.7;margin-right:4px}
 .bd-who button,.bd-chip{font:inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border:1px solid var(--line-hard,var(--line));border-radius:4px;background:transparent;color:inherit;cursor:pointer}
 .bd-who button[aria-pressed="true"],.bd-chip.has{background:var(--gold,#c8b27a);border-color:var(--gold,#c8b27a);color:#1c1e18;font-weight:700}
 .bd-chip{padding:2px 7px;font-size:11px;margin-right:8px;vertical-align:1px}.bd-sum h5{margin:10px 0 4px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline;text-underline-offset:3px}.bd-sum h5:first-of-type{margin-top:4px}
@@ -3155,7 +3155,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
     <div id="logList"></div>
     <div class="addrow" id="logExport">
       <span class="exp-lab">Take it with you<b id="expMeta"></b></span>
-      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 10 Dec 06:05</span>
+      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 10 Dec 06:20</span>
       <button class="mini" id="expJson">Everything (JSON)</button>
       <button class="mini" id="expCsv">Spreadsheets (CSV)</button>
     </div>
@@ -8257,13 +8257,24 @@ function bdNice(d){var x=new Date(d+"T12:00:00");return x.toLocaleDateString("en
 function bdLocal(v){try{if(v===undefined)return JSON.parse(localStorage.getItem(BD_K)||"null");localStorage.setItem(BD_K,JSON.stringify(v));}catch(e){}return null;}
 /* who a note or meeting point is allocated to. A meeting point line is "[Name] text";
    a typed note line can start "Name: " or "Name to ...". */
-var BD_WHO=["Anthony","James","Ricky"],bdWhoOn="";
-function bdParse(txt){var out=[];String(txt||"").split("\n").forEach(function(l,i){l=l.replace(/^[-\u2022*\s]+/,"").trim();if(!l||/^(STRUCTURES|FINISHES|SITE)$/.test(l))return;
-  var m=/^\[([^\]]+)\]\s*(.*)$/.exec(l),who="",text=l;if(m){who=m[1];text=m[2];}
-  else{for(var k=0;k<BD_WHO.length;k++){var r=new RegExp("^"+BD_WHO[k]+"\\s*[:\\-]\\s*","i");if(r.test(l)){who=BD_WHO[k];text=l.replace(r,"");break;}}}
-  var w2=BD_WHO.filter(function(n){return n.toLowerCase()===who.toLowerCase();})[0];
-  out.push({i:i,who:w2||"",text:w2||!who?text:l});});return out;}
-function bdWhoDraw(){el("bdWho").innerHTML="<small>Allocate to</small>"+BD_WHO.map(function(n){return '<button type="button" data-who="'+n+'" aria-pressed="'+(bdWhoOn===n)+'">'+n+"</button>";}).join("")+'<button type="button" data-who="" aria-pressed="'+(bdWhoOn==="")+'">No one</button>';}
+var BD_WHO=["Anthony","James","Ricky"],BD_SEC=["Safety","Structure","Finishes","Misc"],bdWhoOn="",bdSecOn="";
+function bdTok(w){w=String(w).trim().toLowerCase();if(!w)return null;
+  for(var i=0;i<BD_WHO.length;i++)if(BD_WHO[i].toLowerCase()===w)return ["who",BD_WHO[i]];
+  var S={safety:"Safety",structure:"Structure",structures:"Structure",finishes:"Finishes",finish:"Finishes",misc:"Misc",site:"Misc",other:"Misc"};
+  return S[w]?["sec",S[w]]:null;}
+/* one line -> {who,sec,text}. Leading "[Safety|Anthony]", "Safety | Anthony:" or "Anthony:" are read as the allocation */
+function bdLine(l){var who="",sec="",m;l=String(l).replace(/^[-\u2022*\s]+/,"").trim();
+  if((m=/^\[([^\]]*)\]\s*/.exec(l))){var ok=true,T=m[1].split("|").map(bdTok);T.forEach(function(t){if(!t)ok=false;});
+    if(ok){T.forEach(function(t){if(t[0]==="who")who=t[1];else sec=t[1];});l=l.slice(m[0].length);}}
+  for(var g=0;g<2;g++){m=/^([A-Za-z]+)\s*[:|\/]\s*/.exec(l);var t=m&&bdTok(m[1]);if(!t)break;if(t[0]==="who"){if(who)break;who=t[1];}else{if(sec)break;sec=t[1];}l=l.slice(m[0].length);}
+  return {who:who,sec:sec,text:l};}
+function bdParse(txt){var out=[],cur="";String(txt||"").split("\n").forEach(function(l,i){var raw=l.trim();if(!raw)return;
+  if(/^[A-Za-z]+$/.test(raw)&&raw===raw.toUpperCase()){var h=bdTok(raw);if(h&&h[0]==="sec"){cur=h[1];return;}}
+  var x=bdLine(raw);if(!x.text)return;x.i=i;if(!x.sec)x.sec=cur;out.push(x);});return out;}
+function bdFmt(x){var t=[x.sec,x.who].filter(Boolean);return (t.length?"["+t.join("|")+"] ":"")+x.text;}
+function bdWhoDraw(){
+  function row(lbl,L,on,attr){return "<div><small>"+lbl+"</small>"+L.map(function(n){return '<button type="button" '+attr+'="'+n+'" aria-pressed="'+(on===n)+'">'+n+"</button>";}).join("")+'<button type="button" '+attr+'="" aria-pressed="'+(on==="")+'">None</button></div>';}
+  el("bdWho").innerHTML=row("Section",BD_SEC,bdSecOn,"data-sec")+row("Who",BD_WHO,bdWhoOn,"data-who");}
 function bdShow(){
   var a=el("bdTxt");if(!a)return;var t=bdToday();
   if(a.dataset.day!==t){a.dataset.day=t;a.value=BD.days[t]||"";}
@@ -8272,9 +8283,8 @@ function bdShow(){
   var n=(BD.days[t]||"").split("\n").filter(function(l){return l.trim();}).length,tl=el("dyDump");
   if(tl)tl.textContent=n?n+" line"+(n>1?"s":"")+" today":"Nothing typed today";
   function sumHtml(d,live){var P=bdParse((BD.sum||{})[d]);if(!P.length)return "";
-    var groups=BD_WHO.concat([""]),h="";
-    groups.forEach(function(w){var L=P.filter(function(x){return x.who===w;});if(!L.length)return;
-      h+="<h5>"+(w?esc(w):"Not allocated")+"</h5><ul>"+L.map(function(x){return "<li>"+(live?'<button type="button" class="bd-chip'+(x.who?" has":"")+'" data-bdwho="'+x.i+'" title="Tap to change who has this">'+esc(x.who||"Allocate")+"</button>":"")+esc(x.text)+"</li>";}).join("")+"</ul>";});
+    var h="";BD_SEC.concat([""]).forEach(function(sc){var L=P.filter(function(x){return x.sec===sc;});if(!L.length)return;
+      h+="<h5>"+(sc?esc(sc):"No section")+"</h5><ul>"+L.map(function(x){return "<li>"+(live?'<button type="button" class="bd-chip'+(x.who?" has":"")+'" data-bdwho="'+x.i+'" title="Tap to change who has this">'+esc(x.who||"Who")+'</button><button type="button" class="bd-chip" data-bdsec="'+x.i+'" title="Tap to change the section">'+esc(x.sec||"Section")+"</button>":(x.who?'<span class="bd-chip has">'+esc(x.who)+"</span>":""))+esc(x.text)+"</li>";}).join("")+"</ul>";});
     return '<div class="bd-sum"><b>Meeting points</b>'+h+"</div>";}
   el("bdSum").innerHTML=sumHtml(t,true).replace('<div class="bd-sum"><b>','<div class="bd-sum bd-old" style="margin-top:0;border-top:1px solid var(--gold,var(--line))"><b>');
   el("bdOld").innerHTML=Object.keys(BD.days).filter(function(d){return d!==t&&((BD.days[d]||"").trim()||((BD.sum||{})[d]||"").trim());}).sort().reverse().slice(0,60).map(function(d){
@@ -8302,22 +8312,22 @@ function bdTyped(){
 }
 el("bdTxt").addEventListener("input",bdTyped);
 bdWhoDraw();
-el("bdWho").addEventListener("pointerdown",function(e){var b=e.target.closest("[data-who]");if(!b)return;e.preventDefault();
-  bdWhoOn=b.getAttribute("data-who");bdWhoDraw();
-  /* put the name on the line the cursor is in */
+el("bdWho").addEventListener("pointerdown",function(e){var b=e.target.closest("[data-who],[data-sec]");if(!b)return;e.preventDefault();
+  if(b.hasAttribute("data-who"))bdWhoOn=b.getAttribute("data-who");else bdSecOn=b.getAttribute("data-sec");bdWhoDraw();
+  /* put the section and name on the line the cursor is in */
   var a=el("bdTxt"),v=a.value,pos=document.activeElement===a?a.selectionStart:v.length,ls=v.lastIndexOf("\n",pos-1)+1,le=v.indexOf("\n",pos);if(le<0)le=v.length;
-  var line=v.slice(ls,le),bare=line.replace(new RegExp("^("+BD_WHO.join("|")+")\\s*:\\s*","i"),"");
-  if(!bare.trim()&&!bdWhoOn)return;
-  var nl=(bdWhoOn?bdWhoOn+": ":"")+bare;a.value=v.slice(0,ls)+nl+v.slice(le);
+  var x=bdLine(v.slice(ls,le));if(!x.text.trim())return;
+  var nl=bdPre()+x.text;a.value=v.slice(0,ls)+nl+v.slice(le);
   if(document.activeElement===a){var c=ls+nl.length;a.setSelectionRange(c,c);}
   bdTyped();});
-el("bdSum").addEventListener("click",function(e){var b=e.target.closest("[data-bdwho]");if(!b)return;
+function bdPre(){return (bdSecOn?bdSecOn+(bdWhoOn?" | ":": "):"")+(bdWhoOn?bdWhoOn+": ":"");}
+el("bdSum").addEventListener("click",function(e){var b=e.target.closest("[data-bdwho],[data-bdsec]");if(!b)return;
   if(!(window.eliseAuth&&window.eliseAuth.canWrite())){toast("Sign in (padlock) to allocate");return;}
-  var t=bdToday(),L=String((BD.sum||{})[t]||"").split("\n"),i=+b.getAttribute("data-bdwho"),P=bdParse(L[i])[0];if(!P)return;
-  var order=BD_WHO.concat([""]),nx=order[(order.indexOf(P.who)+1)%order.length];
-  L[i]=(nx?"["+nx+"] ":"")+P.text;BD.sum[t]=L.join("\n");BD.ts=Date.now();BD.dirty=true;bdLocal(BD);bdShow();bdSave();});
-el("bdTxt").addEventListener("blur",function(){if(BD.dirty){clearTimeout(bdT);bdSave();}bdShow();});
-setInterval(function(){var a=el("bdTxt");if(a&&a.dataset.day!==bdToday()&&document.activeElement!==a)bdShow();},60000);
+  var isWho=b.hasAttribute("data-bdwho"),t=bdToday(),i=+b.getAttribute(isWho?"data-bdwho":"data-bdsec"),P=bdParse((BD.sum||{})[t]);
+  var x=P.filter(function(q){return q.i===i;})[0];if(!x)return;
+  var order=(isWho?BD_WHO:BD_SEC).concat([""]),k=isWho?"who":"sec";x[k]=order[(order.indexOf(x[k])+1)%order.length];
+  /* rewrite the whole list in the bracket form so section headings in older summaries are folded into each line */
+  BD.sum[t]=P.map(bdFmt).join("\n");BD.ts=Date.now();BD.dirty=true;bdLocal(BD);bdShow();bdSave();});
 /* voice: the browser's own speech-to-text, where the phone has it. Each finished
    phrase lands as a new line in today's box and saves like typing does. */
 (function(){
@@ -8333,7 +8343,7 @@ setInterval(function(){var a=el("bdTxt");if(a&&a.dataset.day!==bdToday()&&docume
     rec.onresult=function(ev){
       for(var i=ev.resultIndex;i<ev.results.length;i++){if(!ev.results[i].isFinal)continue;
         var tx=(ev.results[i][0].transcript||"").trim();if(!tx)continue;
-        var a=el("bdTxt");a.value=(a.value&&!/\n$/.test(a.value)?a.value+"\n":a.value)+(bdWhoOn?bdWhoOn+": ":"")+tx.charAt(0).toUpperCase()+tx.slice(1);bdTyped();}
+        var a=el("bdTxt");a.value=(a.value&&!/\n$/.test(a.value)?a.value+"\n":a.value)+bdPre()+tx.charAt(0).toUpperCase()+tx.slice(1);bdTyped();}
     };
     rec.onerror=function(ev){if(ev.error==="not-allowed"||ev.error==="service-not-allowed")toast("Allow the microphone for this page");stop();};
     rec.onend=function(){if(on){try{rec.start();}catch(e){stop();}}};
@@ -8341,7 +8351,7 @@ setInterval(function(){var a=el("bdTxt");if(a&&a.dataset.day!==bdToday()&&docume
   }
 })();
 el("bdCopy").addEventListener("click",function(){
-  var t=bdToday(),txt=((BD.sum||{})[t]||"").trim()?"MEETING POINTS - "+bdNice(t).toUpperCase()+"\n"+BD_WHO.concat([""]).map(function(w){var L=bdParse(BD.sum[t]).filter(function(x){return x.who===w;});return L.length?"\n"+(w?w.toUpperCase():"NOT ALLOCATED")+"\n"+L.map(function(x){return "- "+x.text;}).join("\n")+"\n":"";}).join(""):"BRAIN DUMP - "+bdNice(t).toUpperCase()+"\n\n"+((BD.days[t]||"").trim()||"-");
+  var t=bdToday(),txt=((BD.sum||{})[t]||"").trim()?"MEETING POINTS - "+bdNice(t).toUpperCase()+"\n"+BD_SEC.concat([""]).map(function(sc){var L=bdParse(BD.sum[t]).filter(function(x){return x.sec===sc;});return L.length?"\n"+(sc?sc.toUpperCase():"NO SECTION")+"\n"+L.map(function(x){return "- "+(x.who?x.who+": ":"")+x.text;}).join("\n")+"\n":"";}).join(""):"BRAIN DUMP - "+bdNice(t).toUpperCase()+"\n\n"+((BD.days[t]||"").trim()||"-");
   try{navigator.clipboard.writeText(txt).then(function(){toast("Brain dump copied");},function(){toast("Couldn't copy");});}catch(x){toast("Couldn't copy");}
 });
 /* site-set pour dates, over the programme's - config "pours" {ov:{name:date}} */
