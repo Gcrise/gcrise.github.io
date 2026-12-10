@@ -2806,7 +2806,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
 <section id="v-dump" class="view" hidden>
   <div class="panel">
     <div class="phead" data-acc="prestart"><h2>Daily brain dump</h2><span class="meta" id="bdState"></span>
-      <span class="right"><button class="mini" type="button" id="bdMic" hidden>Record</button> <button class="mini" type="button" id="bdCopy">Copy</button></span></div>
+      <span class="right"><button class="mini" type="button" id="bdMic" hidden>Record</button> <button class="mini" type="button" id="bdSumBtn" title="Turn today's notes into meeting points">Summarise</button> <button class="mini" type="button" id="bdCopy">Copy</button></span></div>
     <div class="bd-who" id="bdWho" role="group" aria-label="Allocate to"></div>
     <div class="mt-grid bd-grid">
       <label class="mt-box"><span id="bdDay">Today</span><textarea id="bdTxt" placeholder="Type anything on your mind today" spellcheck="true"></textarea></label>
@@ -8350,6 +8350,34 @@ el("bdSum").addEventListener("click",function(e){var b=e.target.closest("[data-b
     try{rec.start();on=true;b.classList.add("on");b.textContent="Stop";}catch(e){toast("Couldn't start recording");}
   }
 })();
+/* Summarise: today's notes go to the board's "summarise" function, which hands back
+   meeting points in the bracket form. Lines already on the page are kept exactly as
+   they are (so nobody's allocation is lost) and only new points are added. */
+el("bdSumBtn").addEventListener("click",function(){
+  var b=this,t=bdToday(),raw=(BD.days[t]||"").trim();
+  if(!(window.eliseAuth&&window.eliseAuth.canWrite())){toast("Sign in (padlock) to summarise");return;}
+  if(!raw){toast("Nothing typed today to summarise");return;}
+  var tok="";try{tok=(JSON.parse(localStorage.getItem("elise_sb_session")||"null")||{}).access_token||"";}catch(e){}
+  var C=window.ELISE_CONFIG||{},base=String(C.url||"").replace(/\/+$/,"");
+  if(!base){toast("Couldn't summarise \u2014 try again");return;}
+  b.disabled=true;b.textContent="Summarising";
+  fetch(base+"/functions/v1/summarise",{method:"POST",
+    headers:{"Content-Type":"application/json","apikey":C.key||"","Authorization":"Bearer "+tok},
+    body:JSON.stringify({raw:raw,existing:(BD.sum||{})[t]||""})})
+  .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j||{}};},function(){return {ok:false,j:{}};});})
+  .then(function(x){
+    if(!x.ok||!x.j.lines)throw new Error(x.j.error||"failed");
+    var old=bdParse((BD.sum||{})[t]).map(bdFmt),seen={};
+    old.forEach(function(l){seen[bdLine(l).text.toLowerCase()]=1;});
+    var add=[];x.j.lines.forEach(function(l){var p=bdLine(l),k=p.text.toLowerCase();if(!p.text||seen[k])return;seen[k]=1;add.push(bdFmt(p));});
+    if(!add.length){toast(old.length?"Meeting points already up to date":"Nothing to summarise");return;}
+    BD.sum=BD.sum||{};BD.sum[t]=old.concat(add).join("\n");BD.ts=Date.now();BD.dirty=true;bdLocal(BD);bdShow();bdSave();
+    toast(add.length+" meeting point"+(add.length>1?"s":"")+" added");
+  })
+  .catch(function(e){var m=String(e&&e.message||"");
+    toast(m==="no_key"?"Summarise isn't switched on yet":m==="bad_key"?"Summarise key was rejected":m==="auth"?"Sign in (padlock) again to summarise":"Couldn't summarise \u2014 try again");})
+  .then(function(){b.disabled=false;b.textContent="Summarise";});
+});
 el("bdCopy").addEventListener("click",function(){
   var t=bdToday(),txt=((BD.sum||{})[t]||"").trim()?"MEETING POINTS - "+bdNice(t).toUpperCase()+"\n"+BD_SEC.concat([""]).map(function(sc){var L=bdParse(BD.sum[t]).filter(function(x){return x.sec===sc;});return L.length?"\n"+(sc?sc.toUpperCase():"NO SECTION")+"\n"+L.map(function(x){return "- "+(x.who?x.who+": ":"")+x.text;}).join("\n")+"\n":"";}).join(""):"BRAIN DUMP - "+bdNice(t).toUpperCase()+"\n\n"+((BD.days[t]||"").trim()||"-");
   try{navigator.clipboard.writeText(txt).then(function(){toast("Brain dump copied");},function(){toast("Couldn't copy");});}catch(x){toast("Couldn't copy");}
