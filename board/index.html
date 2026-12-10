@@ -2272,6 +2272,19 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
 .bd-grid{grid-template-columns:1fr}.bd-grid textarea{min-height:40vh}
 #bdOld,#bdSum{padding:0 14px 14px}#bdSum:empty{display:none}.bd-sum ul{margin:0;padding-left:20px;font-size:16px;line-height:1.6}.bd-sum{padding:12px 14px;border:1px solid var(--gold,var(--line));border-radius:6px}
 .bd-old .bd-sum{margin-bottom:10px}
+.bd-sum .bd-count{display:block;font-family:var(--f-cond,inherit);font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.7;margin:-2px 0 4px}
+.bd-sum .bd-sec{margin-top:14px;padding-left:12px;border-left:4px solid var(--bdc,var(--line-hard))}
+.bd-sec[data-s="High risk"]{--bdc:var(--alarm)}.bd-sec[data-s="Safety"]{--bdc:var(--warn)}.bd-sec[data-s="Structure"]{--bdc:var(--acc-crane)}.bd-sec[data-s="Finishes"]{--bdc:var(--ok)}
+.bd-sum .bd-sec h5{margin:0 0 2px;text-decoration:none;color:var(--bdc,inherit);font-family:var(--f-cond,inherit);font-size:14px}
+.bd-sum .bd-sec h5 i{font-style:normal;font-weight:400;opacity:.65;margin-left:8px}
+.bd-sum .bd-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);white-space:normal;font-size:16px;line-height:1.35}
+.bd-sum .bd-sec h5+.bd-row{border-top:0}
+.bd-sum .bd-t{text-transform:none;letter-spacing:0;overflow-wrap:anywhere}
+.bd-sum .bd-row b{display:inline;font:inherit;font-weight:700;letter-spacing:0;text-transform:none;text-decoration:none;color:inherit;margin:0}
+.bd-sum .bd-chip{margin:0;vertical-align:0}
+.bd-sum .bd-chip.bd-w{min-width:84px;text-align:center;padding:6px 8px}
+.bd-sum .bd-chip.bd-w:not(.has){border-style:dashed;opacity:.8}
+.bd-sum .bd-chip.bd-s{border-color:transparent;opacity:.6;padding:6px 4px}
 .bd-old div.bd-raw{opacity:.75}
 .bd-old{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .bd-old b{display:block;font-family:var(--f-cond,inherit);font-size:14px;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;color:var(--gold,inherit);margin-bottom:6px}
@@ -8257,19 +8270,19 @@ function bdNice(d){var x=new Date(d+"T12:00:00");return x.toLocaleDateString("en
 function bdLocal(v){try{if(v===undefined)return JSON.parse(localStorage.getItem(BD_K)||"null");localStorage.setItem(BD_K,JSON.stringify(v));}catch(e){}return null;}
 /* who a note or meeting point is allocated to. A meeting point line is "[Name] text";
    a typed note line can start "Name: " or "Name to ...". */
-var BD_WHO=["Anthony","James","Ricky"],BD_SEC=["Safety","Structure","Finishes","Misc"],bdWhoOn="",bdSecOn="";
+var BD_WHO=["Anthony","James","Ricky","Harry"],BD_SEC=["High risk","Safety","Structure","Finishes","Misc"],bdWhoOn="",bdSecOn="";
 function bdTok(w){w=String(w).trim().toLowerCase();if(!w)return null;
   for(var i=0;i<BD_WHO.length;i++)if(BD_WHO[i].toLowerCase()===w)return ["who",BD_WHO[i]];
-  var S={safety:"Safety",structure:"Structure",structures:"Structure",finishes:"Finishes",finish:"Finishes",misc:"Misc",site:"Misc",other:"Misc"};
+  var S={"high risk":"High risk","high-risk":"High risk",highrisk:"High risk",hrw:"High risk",safety:"Safety",structure:"Structure",structures:"Structure",finishes:"Finishes",finish:"Finishes",misc:"Misc",site:"Misc",other:"Misc"};
   return S[w]?["sec",S[w]]:null;}
 /* one line -> {who,sec,text}. Leading "[Safety|Anthony]", "Safety | Anthony:" or "Anthony:" are read as the allocation */
 function bdLine(l){var who="",sec="",m;l=String(l).replace(/^[-\u2022*\s]+/,"").trim();
   if((m=/^\[([^\]]*)\]\s*/.exec(l))){var ok=true,T=m[1].split("|").map(bdTok);T.forEach(function(t){if(!t)ok=false;});
     if(ok){T.forEach(function(t){if(t[0]==="who")who=t[1];else sec=t[1];});l=l.slice(m[0].length);}}
-  for(var g=0;g<2;g++){m=/^([A-Za-z]+)\s*[:|\/]\s*/.exec(l);var t=m&&bdTok(m[1]);if(!t)break;if(t[0]==="who"){if(who)break;who=t[1];}else{if(sec)break;sec=t[1];}l=l.slice(m[0].length);}
+  for(var g=0;g<2;g++){m=/^([A-Za-z]+(?:[ -][A-Za-z]+)?)\s*[:|\/]\s*/.exec(l);var t=m&&bdTok(m[1]);if(!t)break;if(t[0]==="who"){if(who)break;who=t[1];}else{if(sec)break;sec=t[1];}l=l.slice(m[0].length);}
   return {who:who,sec:sec,text:l};}
 function bdParse(txt){var out=[],cur="";String(txt||"").split("\n").forEach(function(l,i){var raw=l.trim();if(!raw)return;
-  if(/^[A-Za-z]+$/.test(raw)&&raw===raw.toUpperCase()){var h=bdTok(raw);if(h&&h[0]==="sec"){cur=h[1];return;}}
+  if(/^[A-Za-z]+(?:[ -][A-Za-z]+)?$/.test(raw)&&raw===raw.toUpperCase()){var h=bdTok(raw);if(h&&h[0]==="sec"){cur=h[1];return;}}
   var x=bdLine(raw);if(!x.text)return;x.i=i;if(!x.sec)x.sec=cur;out.push(x);});return out;}
 function bdFmt(x){var t=[x.sec,x.who].filter(Boolean);return (t.length?"["+t.join("|")+"] ":"")+x.text;}
 function bdWhoDraw(){
@@ -8283,9 +8296,13 @@ function bdShow(){
   var n=(BD.days[t]||"").split("\n").filter(function(l){return l.trim();}).length,tl=el("dyDump");
   if(tl)tl.textContent=n?n+" line"+(n>1?"s":"")+" today":"Nothing typed today";
   function sumHtml(d,live){var P=bdParse((BD.sum||{})[d]);if(!P.length)return "";
-    var h="";BD_SEC.concat([""]).forEach(function(sc){var L=P.filter(function(x){return x.sec===sc;});if(!L.length)return;
-      h+="<h5>"+(sc?esc(sc):"No section")+"</h5><ul>"+L.map(function(x){return "<li>"+(live?'<button type="button" class="bd-chip'+(x.who?" has":"")+'" data-bdwho="'+x.i+'" title="Tap to change who has this">'+esc(x.who||"Who")+'</button><button type="button" class="bd-chip" data-bdsec="'+x.i+'" title="Tap to change the section">'+esc(x.sec||"Section")+"</button>":(x.who?'<span class="bd-chip has">'+esc(x.who)+"</span>":""))+esc(x.text)+"</li>";}).join("")+"</ul>";});
-    return '<div class="bd-sum"><b>Meeting points</b>'+h+"</div>";}
+    var open=P.filter(function(x){return !x.who;}).length,h="";
+    BD_SEC.concat([""]).forEach(function(sc){var L=P.filter(function(x){return x.sec===sc;});if(!L.length)return;
+      h+='<section class="bd-sec" data-s="'+esc(sc||"none")+'"><h5>'+(sc?esc(sc):"No section")+"<i>"+L.length+"</i></h5>"+L.map(function(x){
+        /* "Location: what to do" - the location reads as the label */
+        var c=x.text.indexOf(": "),tx=c>0&&c<48?"<b>"+esc(x.text.slice(0,c))+"</b>"+esc(x.text.slice(c)):esc(x.text);
+        return '<div class="bd-row"><span class="bd-t">'+tx+"</span>"+(live?'<button type="button" class="bd-chip bd-w'+(x.who?" has":"")+'" data-bdwho="'+x.i+'" title="Tap to change who has this">'+esc(x.who||"Allocate")+'</button><button type="button" class="bd-chip bd-s" data-bdsec="'+x.i+'" title="Tap to move this to the next section">Move</button>':(x.who?'<span class="bd-chip bd-w has">'+esc(x.who)+"</span>":""))+"</div>";}).join("")+"</section>";});
+    return '<div class="bd-sum"><b>Meeting points</b><span class="bd-count">'+P.length+" point"+(P.length>1?"s":"")+(open?" \u00b7 "+open+" to allocate":" \u00b7 all allocated")+"</span>"+h+"</div>";}
   el("bdSum").innerHTML=sumHtml(t,true).replace('<div class="bd-sum"><b>','<div class="bd-sum bd-old" style="margin-top:0;border-top:1px solid var(--gold,var(--line))"><b>');
   el("bdOld").innerHTML=Object.keys(BD.days).filter(function(d){return d!==t&&((BD.days[d]||"").trim()||((BD.sum||{})[d]||"").trim());}).sort().reverse().slice(0,60).map(function(d){
     return '<div class="bd-old"><b>'+esc(bdNice(d))+'</b>'+sumHtml(d)+'<div class="bd-raw">'+esc(BD.days[d]||"")+'</div></div>';}).join("");
