@@ -1967,6 +1967,8 @@ a.ts-tile{text-decoration:none}
 .ts-tile:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .ts-tile svg{width:44px;height:44px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .ts-tile b{font-size:16px;letter-spacing:.06em;text-transform:uppercase}
+.ts-tile{min-width:0}.ts-tile b{max-width:100%;overflow-wrap:break-word}
+#v-plan .ts-tiles{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 .ts-tile span{font-size:12px;color:var(--ink-3);min-height:15px}
 .ts-badge{position:absolute;top:8px;right:8px;min-width:24px;height:24px;border-radius:12px;background:var(--alarm);color:#fff;font:700 13px/24px var(--f-ui);font-style:normal;padding:0 7px}
 .ts-bar{padding:10px 14px 0}
@@ -2042,6 +2044,7 @@ a.ts-tile{text-decoration:none}
 .logday.logdd>summary span+span{margin-left:auto}
 @media (max-width:640px){
   .ts-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px}
+  #v-plan .ts-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#v-plan .ts-tile b{font-size:14px}
   .ts-tile{min-height:104px;padding:12px 4px 10px;gap:4px;border-radius:6px}
   .ts-tile svg{width:30px;height:30px}
   .ts-tile b{font-size:11px;letter-spacing:.03em;line-height:1.2;hyphens:manual}
@@ -2463,7 +2466,6 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
       <button type="button" class="ts-tile" data-go="prestart"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 4V3h6v1M8.5 10l1.5 1.5 3-3M14.5 10.5h1.5M8.5 15.5l1.5 1.5 3-3M14.5 16h1.5"/></svg><b>Prestart</b><span id="dyPre"></span><i class="ts-badge" id="dyPreN" hidden>!</i></button>
       <button type="button" class="ts-tile" data-go="safety"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg><b>Safety</b><span id="dySafe"></span><i class="ts-badge" id="dySafeN" hidden></i></button>
       <button type="button" class="ts-tile" data-hubjump="delays"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg><b>Delays</b><span id="dyDel"></span></button>
-      <button type="button" class="ts-tile" data-tsv="att"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="m15.5 11.5 2 2 4-4"/></svg><b>Who's on site</b><span id="dyOn"></span></button>
       <button type="button" class="ts-tile" data-go="orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><b>Site orders</b><span id="lgOrd"></span><i class="ts-badge" id="lgOrdN" hidden></i></button>
       <button type="button" class="ts-tile" data-go="weather"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 10.5 3.8 3.8 0 0 0 7 18z"/></svg><b>Weather</b><span>Wind for the crane</span></button>
     </div>
@@ -11097,7 +11099,7 @@ function renderHubs(){
   try{var pc=tabCount("prestart");el("dyPre").textContent=pc?"Not signed off yet":"Signed off";el("dyPreN").hidden=!pc;}catch(x){}
   try{var sc=tabCount("safety");el("dySafe").textContent=sc?sc.n+" open"+(sc.alert?" - incident":""):"All clear";el("dySafeN").hidden=!sc;if(sc)el("dySafeN").textContent=sc.n;}catch(x){}
   el("dyDel").textContent=hubTxt("delayMeta")||"None logged";
-  el("dyOn").textContent=window.__tsOnNow!=null?window.__tsOnNow+" signed in now":"Sign-in list";
+  if(el("dyOn"))el("dyOn").textContent=window.__tsOnNow!=null?window.__tsOnNow+" signed in now":"Sign-in list";
   el("lbLab").textContent=hubTxt("labourMeta")||"Nobody on";
   try{var jc=tabCount("labour");el("lbJobs").textContent=hubTxt("jobsMeta")||(jc?jc.n+" open":"None yet");el("lbJobsN").hidden=!(jc&&jc.alert);if(jc)el("lbJobsN").textContent=jc.n;}catch(x){}
   el("lbPh").textContent=hubTxt("photoMeta")||"None today";
