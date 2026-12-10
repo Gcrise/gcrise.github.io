@@ -2272,6 +2272,15 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
 .bd-grid{grid-template-columns:1fr}.bd-grid textarea{min-height:40vh}
 #bdOld,#bdSum{padding:0 14px 14px}#bdSum:empty{display:none}.bd-sum ul{margin:0;padding-left:20px;font-size:16px;line-height:1.6}.bd-sum{padding:12px 14px;border:1px solid var(--gold,var(--line));border-radius:6px}
 .bd-old .bd-sum{margin-bottom:10px}
+.sd-day{padding:10px 14px 0;font-family:var(--f-cond,inherit);font-size:13px;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+.sd-grid textarea{min-height:16vh}
+#sdOld{padding:0 14px 14px}
+.sd-old{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.sd-old>b{display:flex;align-items:center;gap:10px;font-family:var(--f-cond,inherit);font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold,inherit);margin-bottom:6px}
+.sd-old h6{margin:10px 0 2px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.7}
+.sd-old p{margin:0;white-space:pre-wrap;font-size:15px;line-height:1.5;overflow-wrap:anywhere;text-transform:none;letter-spacing:0}
+.bd-old>b .mini,.sd-old>b .mini{margin-left:auto;text-decoration:none}
+.bd-old>b{display:flex;align-items:center;gap:10px}
 .bd-sum .bd-count{display:block;font-family:var(--f-cond,inherit);font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.7;margin:-2px 0 4px}
 .bd-sum .bd-sec{margin-top:14px;padding-left:12px;border-left:4px solid var(--bdc,var(--line-hard))}
 .bd-sec[data-s="High risk"]{--bdc:var(--alarm)}.bd-sec[data-s="Safety"]{--bdc:var(--warn)}.bd-sec[data-s="Structure"]{--bdc:var(--acc-crane)}.bd-sec[data-s="Finishes"]{--bdc:var(--ok)}
@@ -2455,10 +2464,19 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
       <button type="button" class="ts-tile" data-go="safety"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg><b>Safety</b><span id="dySafe"></span><i class="ts-badge" id="dySafeN" hidden></i></button>
       <button type="button" class="ts-tile" data-hubjump="delays"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg><b>Delays</b><span id="dyDel"></span></button>
       <button type="button" class="ts-tile" data-tsv="att"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="m15.5 11.5 2 2 4-4"/></svg><b>Who's on site</b><span id="dyOn"></span></button>
-      <button type="button" class="ts-tile" data-go="meet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 19c0-3 2.2-5 5-5s5 2 5 5M11 19c0-3 2.2-5 5-5s5 2 5 5"/></svg><b>Subcontractor meeting</b><span id="dyMeet">Notes for this week</span></button>
-      <button type="button" class="ts-tile" data-go="dump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg><b>Daily brain dump</b><span id="dyDump">Nothing typed today</span></button>
       <button type="button" class="ts-tile" data-go="orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><b>Site orders</b><span id="lgOrd"></span><i class="ts-badge" id="lgOrdN" hidden></i></button>
       <button type="button" class="ts-tile" data-go="weather"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 10.5 3.8 3.8 0 0 0 7 18z"/></svg><b>Weather</b><span>Wind for the crane</span></button>
+    </div>
+  </div>
+</section>
+
+<section id="v-plan" class="view" hidden>
+  <div class="panel">
+    <div class="phead" data-acc="prestart"><h2>Daily notes / planning</h2><span class="meta" id="plMeta"></span></div>
+    <div class="ts-tiles">
+      <button type="button" class="ts-tile" data-go="dump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg><b>Daily brain dump</b><span id="dyDump">Nothing typed today</span></button>
+      <button type="button" class="ts-tile" data-go="diary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3v18M11.5 8h4.5M11.5 12h4.5M11.5 16h3"/></svg><b>Site manager diary</b><span id="plDiary">Nothing written today</span></button>
+      <button type="button" class="ts-tile" data-go="meet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 19c0-3 2.2-5 5-5s5 2 5 5M11 19c0-3 2.2-5 5-5s5 2 5 5"/></svg><b>Subcontractor meeting</b><span id="dyMeet">Notes for this week</span></button>
     </div>
   </div>
 </section>
@@ -2819,13 +2837,22 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
 <section id="v-dump" class="view" hidden>
   <div class="panel">
     <div class="phead" data-acc="prestart"><h2>Daily brain dump</h2><span class="meta" id="bdState"></span>
-      <span class="right"><button class="mini" type="button" id="bdMic" hidden>Record</button> <button class="mini" type="button" id="bdSumBtn" title="Turn today's notes into meeting points">Summarise</button> <button class="mini" type="button" id="bdCopy">Copy</button></span></div>
+      <span class="right"><button class="mini" type="button" id="bdMic" hidden>Record</button> <button class="mini" type="button" id="bdSumBtn" title="Turn today's notes into meeting points">Summarise</button> <button class="mini" type="button" id="bdCopy">Copy</button> <button class="mini" type="button" id="bdPdf">PDF</button></span></div>
     <div class="bd-who" id="bdWho" role="group" aria-label="Allocate to"></div>
     <div class="mt-grid bd-grid">
       <label class="mt-box"><span id="bdDay">Today</span><textarea id="bdTxt" placeholder="Type anything on your mind today" spellcheck="true"></textarea></label>
     </div>
     <div id="bdSum"></div>
     <div id="bdOld"></div>
+  </div>
+</section>
+<section id="v-diary" class="view" hidden>
+  <div class="panel">
+    <div class="phead" data-acc="prestart"><h2>Site manager diary</h2><span class="meta" id="sdState"></span>
+      <span class="right"><button class="mini" type="button" id="sdPdf">PDF</button></span></div>
+    <div class="sd-day" id="sdDay">Today</div>
+    <div class="mt-grid sd-grid" id="sdFields"></div>
+    <div id="sdOld"></div>
   </div>
 </section>
 <section id="v-weather" class="view" hidden>
@@ -5683,7 +5710,7 @@ var SUPPLIERS={ELISE:"#3A3835",WORKCON:"#0073EA",HARWELL:"#00C875"};
 var SKIND={CRIT:["Critical","#9E3F2B"],NCR:["NCR","#9C7220"]};
 var DCAUSE={WX:["Weather","#0073EA"],ACC:["Access","#9C7220"],SUB:["Subcontractor","#784BD1"],
   MAT:["Materials","#1E4FA3"],PLANT:["Plant","#5A6670"],DSN:["Design / RFI","#D92B20"],OTH:["Other","#8C8C8C"]};
-var VIEWS=[["today","Today"],["logi","Logistics"],["log0","Completed works"],["dly","Daily"],["meet","Subcontractor meeting"],["dump","Daily brain dump"],["lab0","Labour & jobs"],["path","Critical path"],["prestart","Prestart"],["safety","Safety"],["crane","Crane & deliveries"],["labour","Labour & jobs"],["lplan","Lifting plan"],["lrec","Lift records"],["orders","Site orders"],["weather","Weather"],["camera","Deck camera"],["log","Completed works"],["tester","Tester"]];
+var VIEWS=[["today","Today"],["logi","Logistics"],["log0","Completed works"],["dly","Daily"],["plan","Daily notes / planning"],["meet","Subcontractor meeting"],["dump","Brain dump"],["diary","Site manager diary"],["lab0","Labour & jobs"],["path","Critical path"],["prestart","Prestart"],["safety","Safety"],["crane","Crane & deliveries"],["labour","Labour & jobs"],["lplan","Lifting plan"],["lrec","Lift records"],["orders","Site orders"],["weather","Weather"],["camera","Deck camera"],["log","Completed works"],["tester","Tester"]];
 /* Eufy tab retired 17 Nov at Harry's call - the section, its code and the camera
    settings are all kept; put ["eufy","Eufy"] back after "camera" above to re-add it. */
 var CUT=1260;      /* one cut a day, 9pm */
@@ -5748,14 +5775,15 @@ function go(v){
   state.view=v;
   try{if(location.hash.slice(1)!==v)location.hash=v;}catch(e){}
   VIEWS.forEach(function(x){var s=el("v-"+x[0]);if(s)s.hidden=x[0]!==v;});
-  var hub=TAB_GROUPS.logistics.items.indexOf(v)>=0?["logi","Logistics"]:(TAB_GROUPS.daily.items.indexOf(v)>=0||v==="weather"||v==="meet"||v==="dump")?["dly","Daily"]:v==="labour"?["lab0","Labour & jobs"]:v==="log"?["log0","Completed works"]:null;
+  var hub=TAB_GROUPS.logistics.items.indexOf(v)>=0?["logi","Logistics"]:(v==="meet"||v==="dump"||v==="diary")?["plan","Daily notes / planning"]:(TAB_GROUPS.daily.items.indexOf(v)>=0||v==="weather")?["dly","Daily"]:v==="labour"?["lab0","Labour & jobs"]:v==="log"?["log0","Completed works"]:null;
   el("lgBack").hidden=!hub;if(hub){el("lgBackBtn").setAttribute("data-go",hub[0]);el("lgBackBtn").innerHTML="&larr; "+esc(hub[1]);}
   if(v==="labour")applyLabSec();else labSec=null;
   if(v==="log")applyLogSec();else logSec=null;
   if(v==="camera")applyCamSec();else camSec=null;
   if(v==="path")applyCpSec();else cpSec=null;
   if(v==="logi")renderLogi();if(v==="dly"||v==="lab0"||v==="log0")renderHubs();
-  el("daystrip").hidden=(v==="logi"||v==="dly"||v==="log0"||v==="lab0"||v==="crane"||v==="log"||v==="camera"||v==="eufy"||v==="path"||v==="orders"||v==="lplan"||v==="lrec"||v==="tester");
+  if(v==="plan"&&el("plMeta"))el("plMeta").textContent=bdNice(bdToday());
+  el("daystrip").hidden=(v==="plan"||v==="dump"||v==="diary"||v==="logi"||v==="dly"||v==="log0"||v==="lab0"||v==="crane"||v==="log"||v==="camera"||v==="eufy"||v==="path"||v==="orders"||v==="lplan"||v==="lrec"||v==="tester");
   if(v==="lplan")renderLPlan();
   if(v==="lrec")renderLRec();
   if(v==="tester")renderTester();
@@ -5771,13 +5799,15 @@ function tabGroupOf(v){for(var g in TAB_GROUPS)if(TAB_GROUPS[g].items.indexOf(v)
 function renderTabs(){
   var done={};
   el("tabs").innerHTML=VIEWS.map(function(x){
-    if(x[0]==="logi"||x[0]==="dly"||x[0]==="lab0"||x[0]==="log0"||x[0]==="weather"||x[0]==="meet"||x[0]==="dump"||x[0]==="camera")return "";
+    if(x[0]==="logi"||x[0]==="dly"||x[0]==="lab0"||x[0]==="log0"||x[0]==="weather"||x[0]==="meet"||x[0]==="dump"||x[0]==="diary"||x[0]==="plan"||x[0]==="camera")return "";
     if(x[0]==="log")return '<button class="tab" type="button" data-go="log0" aria-current="'+(state.view==="log"||state.view==="log0")+'">'+esc(x[1])+'</button>';
     if(tabGroupOf(x[0])==="daily"){
       if(done.daily)return "";done.daily=1;
-      var don=state.view==="dly"||state.view==="weather"||state.view==="meet"||state.view==="dump"||TAB_GROUPS.daily.items.indexOf(state.view)>=0,dt=0,da=false;
+      var don=state.view==="dly"||state.view==="weather"||TAB_GROUPS.daily.items.indexOf(state.view)>=0,dt=0,da=false;
+      var pon=state.view==="plan"||state.view==="meet"||state.view==="dump"||state.view==="diary";
       TAB_GROUPS.daily.items.forEach(function(v){var c=tabCount(v);if(c){dt+=c.n;da=da||!!c.alert;}});
-      return '<button class="tab tabdd" type="button" data-dd="daily" aria-haspopup="menu" aria-expanded="false" aria-current="'+don+'">Daily'+(dt?'<b class="'+(da?"alert":"")+'">'+dt+'</b>':'')+'<span class="ddcaret" aria-hidden="true">&#9662;</span></button>';
+      return '<button class="tab tabdd" type="button" data-dd="daily" aria-haspopup="menu" aria-expanded="false" aria-current="'+don+'">Daily'+(dt?'<b class="'+(da?"alert":"")+'">'+dt+'</b>':'')+'<span class="ddcaret" aria-hidden="true">&#9662;</span></button>'+
+        '<button class="tab" type="button" data-go="plan" aria-current="'+pon+'">Daily notes / planning</button>';
     }
     if(x[0]==="labour"){var lc=tabCount("labour");return '<button class="tab" type="button" data-go="lab0" aria-current="'+(state.view==="labour"||state.view==="lab0")+'">'+esc(x[1])+(lc?'<b class="'+(lc.alert?"alert":"")+'">'+lc.n+'</b>':'')+'</button>';}
     if(tabGroupOf(x[0])==="logistics"){
@@ -8305,7 +8335,7 @@ function bdShow(){
     return '<div class="bd-sum"><b>Meeting points</b><span class="bd-count">'+P.length+" point"+(P.length>1?"s":"")+(open?" \u00b7 "+open+" to allocate":" \u00b7 all allocated")+"</span>"+h+"</div>";}
   el("bdSum").innerHTML=sumHtml(t,true).replace('<div class="bd-sum"><b>','<div class="bd-sum bd-old" style="margin-top:0;border-top:1px solid var(--gold,var(--line))"><b>');
   el("bdOld").innerHTML=Object.keys(BD.days).filter(function(d){return d!==t&&((BD.days[d]||"").trim()||((BD.sum||{})[d]||"").trim());}).sort().reverse().slice(0,60).map(function(d){
-    return '<div class="bd-old"><b>'+esc(bdNice(d))+'</b>'+sumHtml(d)+'<div class="bd-raw">'+esc(BD.days[d]||"")+'</div></div>';}).join("");
+    return '<div class="bd-old"><b>'+esc(bdNice(d))+' <button type="button" class="mini" data-bdpdf="'+esc(d)+'">PDF</button></b>'+sumHtml(d)+'<div class="bd-raw">'+esc(BD.days[d]||"")+'</div></div>';}).join("");
 }
 function bdState(t){var m=el("bdState");if(m)m.textContent=t;}
 (function(){var d=bdLocal();if(d&&d.days){BD.days=d.days;BD.sum=d.sum||{};BD.ts=d.ts||0;BD.dirty=!!d.dirty;}bdShow();})();
@@ -8399,6 +8429,97 @@ el("bdCopy").addEventListener("click",function(){
   var t=bdToday(),txt=((BD.sum||{})[t]||"").trim()?"MEETING POINTS - "+bdNice(t).toUpperCase()+"\n"+BD_SEC.concat([""]).map(function(sc){var L=bdParse(BD.sum[t]).filter(function(x){return x.sec===sc;});return L.length?"\n"+(sc?sc.toUpperCase():"NO SECTION")+"\n"+L.map(function(x){return "- "+(x.who?x.who+": ":"")+x.text;}).join("\n")+"\n":"";}).join(""):"BRAIN DUMP - "+bdNice(t).toUpperCase()+"\n\n"+((BD.days[t]||"").trim()||"-");
   try{navigator.clipboard.writeText(txt).then(function(){toast("Brain dump copied");},function(){toast("Couldn't copy");});}catch(x){toast("Couldn't copy");}
 });
+/* ---------- Daily notes / planning: PDFs ----------
+   One builder for both pages. kind "dump" prints the day's meeting points by
+   section with who has each, then the notes as typed; "diary" prints the diary. */
+function npPDF(kind,d){
+  if(!window.jspdf||!window.jspdf.jsPDF){toast("PDF builder didn't load — reload the page");return;}
+  var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),W=210,M=14,y=30;
+  function fix(v){return String(v==null?"":v).replace(/[‒-―−]/g,"-").replace(/[‘’‛]/g,"'").replace(/[“”]/g,'"').replace(/·/g,"-").replace(/…/g,"...").replace(/[   ]/g," ").replace(/[^\x20-\x7E\n]/g,"");}
+  var title=kind==="dump"?"DAILY BRAIN DUMP - MEETING POINTS":"SITE MANAGER DIARY";
+  doc.setFillColor(58,56,53);doc.rect(0,0,W,22,"F");
+  doc.setTextColor(242,237,228);doc.setFont("helvetica","normal");doc.setFontSize(15);doc.text("E L I S E",M,11);
+  doc.setFontSize(8);doc.text(title+"  -  3 TWENTY FIFTH AVE, PALM BEACH",M,17);
+  doc.setFontSize(11);doc.text(fix(bdNice(d)),W-M,13,{align:"right"});
+  function brk(n){if(y>285-n){doc.addPage();y=20;}}
+  function head(t,rgb){brk(16);doc.setTextColor.apply(doc,rgb||[58,56,53]);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text(fix(t).toUpperCase(),M,y);
+    doc.setDrawColor(191,180,159);doc.setLineWidth(0.3);doc.line(M,y+1.6,W-M,y+1.6);y+=7;}
+  function para(t,x,w,size){doc.setTextColor(40,40,38);doc.setFont("helvetica","normal");doc.setFontSize(size||10);
+    doc.splitTextToSize(fix(t),w).forEach(function(l){brk(6);doc.text(l,x,y);y+=4.8;});}
+  function none(t){doc.setTextColor(147,139,126);doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text(t,M,y);y+=7;}
+  if(kind==="dump"){
+    var P=bdParse((BD.sum||{})[d]),raw=(BD.days[d]||"").trim(),COL={"High risk":[176,32,20],"Safety":[140,100,20]};
+    if(P.length){
+      var open=P.filter(function(x){return !x.who;}).length;
+      doc.setTextColor(120,114,104);doc.setFont("helvetica","normal");doc.setFontSize(8.5);
+      doc.text(P.length+" point"+(P.length>1?"s":"")+(open?" - "+open+" not allocated":" - all allocated"),M,y);y+=7;
+      BD_SEC.concat([""]).forEach(function(sc){var L=P.filter(function(x){return x.sec===sc;});if(!L.length)return;
+        head((sc||"No section")+"  ("+L.length+")",COL[sc]);
+        L.forEach(function(x){
+          doc.setFont("helvetica","normal");doc.setFontSize(10);
+          var lines=doc.splitTextToSize(fix(x.text),W-2*M-40);brk(lines.length*4.8+3);
+          doc.setDrawColor(120,114,104);doc.setLineWidth(0.25);doc.rect(M,y-3,3.2,3.2);
+          doc.setTextColor(40,40,38);lines.forEach(function(l,i){doc.text(l,M+6,y+i*4.8);});
+          doc.setFont("helvetica","bold");doc.setFontSize(9);
+          if(x.who){doc.setTextColor(58,56,53);doc.text(fix(x.who).toUpperCase(),W-M,y,{align:"right"});}
+          else{doc.setTextColor(165,158,146);doc.text("NOT ALLOCATED",W-M,y,{align:"right"});}
+          y+=lines.length*4.8+2.6;});
+        y+=3;});
+    }else{head("Meeting points");none("Not summarised yet.");}
+    head("Notes as typed");
+    if(raw)raw.split("\n").forEach(function(l){if(l.trim())para(l,M,W-2*M,9.5);else y+=2;});else none("Nothing typed.");
+  }else{
+    var D=(SD.days[d]||{}),any=false;
+    SD_F.forEach(function(f){var v=String(D[f[0]]||"").trim();head(f[1]);
+      if(v){any=true;v.split("\n").forEach(function(l){if(l.trim())para(l,M,W-2*M);else y+=2;});y+=3;}else none("Nil");});
+  }
+  var n=doc.getNumberOfPages();for(var i=1;i<=n;i++){doc.setPage(i);doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(147,139,126);
+    doc.text("Elise Constructions Pty Ltd  -  "+fix(bdNice(d)),M,292);doc.text("Page "+i+" of "+n,W-M,292,{align:"right"});}
+  try{doc.save("Elise "+(kind==="dump"?"brain dump":"site diary")+" "+d+".pdf");}catch(e){toast("Couldn't save the PDF");}
+}
+el("bdPdf").addEventListener("click",function(){npPDF("dump",bdToday());});
+el("bdOld").addEventListener("click",function(e){var b=e.target.closest("[data-bdpdf]");if(b)npPDF("dump",b.getAttribute("data-bdpdf"));});
+
+/* ---------- Site manager diary ----------
+   A few plain boxes per day (Brisbane date), saved the same way as the brain dump:
+   kept on this device as you type and sent to the board (config "sitediary"
+   {days:{date:{field:text}}}) a moment after you stop. Earlier days sit underneath. */
+var SD={days:{},ts:0},sdRef=null,sdT=null,SD_K="elise_sitediary_draft";
+var SD_F=[["works","Works carried out today"],["labour","Trades and labour on site"],["del","Deliveries, plant and crane"],["insp","Inspections, visitors and meetings"],
+  ["delay","Delays, issues and weather"],["instr","Instructions, variations and RFIs"],["safety","Safety and incidents"],["notes","Other notes"]];
+function sdLocal(v){try{if(v===undefined)return JSON.parse(localStorage.getItem(SD_K)||"null");localStorage.setItem(SD_K,JSON.stringify(v));}catch(e){}return null;}
+function sdFilled(D){return SD_F.filter(function(f){return String((D||{})[f[0]]||"").trim();}).length;}
+function sdState(t){var m=el("sdState");if(m)m.textContent=t;}
+function sdShow(){
+  var box=el("sdFields");if(!box)return;var t=bdToday(),D=SD.days[t]||{};
+  if(box.dataset.day!==t){box.dataset.day=t;
+    box.innerHTML=SD_F.map(function(f){return '<label class="mt-box"><span>'+esc(f[1])+'</span><textarea data-sd="'+f[0]+'" spellcheck="true"></textarea></label>';}).join("");}
+  [].forEach.call(box.querySelectorAll("textarea"),function(a){if(document.activeElement!==a)a.value=D[a.getAttribute("data-sd")]||"";});
+  el("sdDay").textContent="Today · "+bdNice(t);
+  var n=sdFilled(D),tl=el("plDiary");if(tl)tl.textContent=n?n+" of "+SD_F.length+" sections filled today":"Nothing written today";
+  el("sdOld").innerHTML=Object.keys(SD.days).filter(function(d){return d!==t&&sdFilled(SD.days[d]);}).sort().reverse().slice(0,60).map(function(d){var X=SD.days[d];
+    return '<div class="sd-old"><b>'+esc(bdNice(d))+' <button type="button" class="mini" data-sdpdf="'+esc(d)+'">PDF</button></b>'+SD_F.map(function(f){var v=String(X[f[0]]||"").trim();return v?"<h6>"+esc(f[1])+"</h6><p>"+esc(v)+"</p>":"";}).join("")+"</div>";}).join("");
+}
+(function(){var d=sdLocal();if(d&&d.days){SD.days=d.days;SD.ts=d.ts||0;SD.dirty=!!d.dirty;}sdShow();})();
+if(window.claude&&window.claude.use) window.claude.use("db").then(function(db){
+  if(!db) return; sdRef=db.collection("config").doc("sitediary");
+  sdRef.onSnapshot(function(sn){var d=sn&&sn.data&&sn.data();if(!d)return;
+    if(SD.dirty&&(SD.ts||0)>=(d.ts||0)){
+      /* unsent typing on this device wins for today; every other day comes from the board */
+      var t=bdToday(),mine=SD.days[t];SD.days=Object.assign({},d.days||{});if(mine)SD.days[t]=mine;sdSave();return;}
+    SD={days:d.days||{},ts:d.ts||0};sdLocal(SD);sdShow();sdState("");});
+}).catch(function(){});
+function sdSave(){
+  var can=!!(window.eliseAuth&&window.eliseAuth.canWrite());
+  if(!sdRef||!can){sdState(can?"Saved on this device":"Saved on this device · sign in (padlock) to save to the board");return;}
+  sdState("Saving");
+  sdRef.set({days:SD.days,ts:SD.ts||Date.now()}).then(function(){SD.dirty=false;sdLocal(SD);sdState("Saved");},function(){sdState("Saved on this device · not sent yet");});
+}
+el("sdFields").addEventListener("input",function(e){var a=e.target;if(!a||!a.getAttribute("data-sd"))return;
+  var d=el("sdFields").dataset.day||bdToday();SD.days[d]=SD.days[d]||{};SD.days[d][a.getAttribute("data-sd")]=a.value;SD.ts=Date.now();SD.dirty=true;sdLocal(SD);
+  clearTimeout(sdT);sdT=setTimeout(function(){sdSave();sdShow();},900);});
+el("sdPdf").addEventListener("click",function(){npPDF("diary",bdToday());});
+el("sdOld").addEventListener("click",function(e){var b=e.target.closest("[data-sdpdf]");if(b)npPDF("diary",b.getAttribute("data-sdpdf"));});
 /* site-set pour dates, over the programme's - config "pours" {ov:{name:date}} */
 var POURS={ov:{}}, poursRef=null, poursSeen="";
 if(window.claude&&window.claude.use) window.claude.use("db").then(function(db){
