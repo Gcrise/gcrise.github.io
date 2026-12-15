@@ -3199,7 +3199,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
     <div id="logList"></div>
     <div class="addrow" id="logExport">
       <span class="exp-lab">Take it with you<b id="expMeta"></b></span>
-      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 14 Dec 09:33</span>
+      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 15 Dec 17:37</span>
       <button class="mini" id="expJson">Everything (JSON)</button>
       <button class="mini" id="expCsv">Spreadsheets (CSV)</button>
     </div>
@@ -8304,7 +8304,7 @@ function bdNice(d){var x=new Date(d+"T12:00:00");return x.toLocaleDateString("en
 function bdLocal(v){try{if(v===undefined)return JSON.parse(localStorage.getItem(BD_K)||"null");localStorage.setItem(BD_K,JSON.stringify(v));}catch(e){}return null;}
 /* who a note or meeting point is allocated to. A meeting point line is "[Name] text";
    a typed note line can start "Name: " or "Name to ...". */
-var BD_WHO=["Anthony","James","Ricky","Harry"],BD_SEC=["High risk","Safety","Structure","Finishes","Misc"],bdWhoOn="",bdSecOn="";
+var BD_WHO=["Kayla","Anthony","Labour","James","Ricky","Harry"],BD_SEC=["High risk","Safety","Structure","Finishes","Misc"],bdWhoOn="",bdSecOn="";
 function bdTok(w){w=String(w).trim().toLowerCase();if(!w)return null;
   for(var i=0;i<BD_WHO.length;i++)if(BD_WHO[i].toLowerCase()===w)return ["who",BD_WHO[i]];
   var S={"high risk":"High risk","high-risk":"High risk",highrisk:"High risk",hrw:"High risk",safety:"Safety",structure:"Structure",structures:"Structure",finishes:"Finishes",finish:"Finishes",misc:"Misc",site:"Misc",other:"Misc"};

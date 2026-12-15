@@ -10,7 +10,7 @@ const cors = {
 };
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
-const LINE = /^\[(High risk|Safety|Structure|Finishes|Misc)(\|(Anthony|James|Ricky|Harry))?\] \S.*$/;
+const LINE = /^\[(High risk|Safety|Structure|Finishes|Misc)(\|(Kayla|Anthony|Labour|James|Ricky|Harry))?\] \S.*$/;
 
 const SYSTEM = `You turn a construction site manager's daily "brain dump" into a list of meeting points.
 
@@ -25,7 +25,7 @@ Output rules - the page parses your reply, so follow them exactly:
   Structure = formwork, reo, concrete, precast, props, stripping, patching, crane base.
   Finishes = fit-out, waterproofing, drains, ceilings, tiling, inspections of finished areas.
   Misc = everything else: deliveries, bins, amenities, admin, sign-offs.
-- Name is only ever Anthony, James, Ricky or Harry, and only when the note itself says that person is to do it ("Anthony to ...", "Anthony - ..."). Never guess who should do something; leave the name off and the manager will allocate it.
+- Name is only ever Kayla, Anthony, Labour, James, Ricky or Harry, and only when the note itself says that person is to do it ("Anthony to ...", "Anthony - ..."). Labour is the site labourers as a group: use it when the note gives the job to the labourers ("labour to ...", "get the labourers to ..."). Never guess who should do something; leave the name off and the manager will allocate it.
 - One line per distinct point. Split a note that holds two jobs. Join a thought that was broken across lines.
 - Keep each point short and plain, location first then the action, for example:
   [Structure] Wet joints: bar caps to go on
