@@ -10,7 +10,7 @@ const cors = {
 };
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
-const LINE = /^\[(works|labour|del|insp|delay|instr|safety|notes)\] (\S.*)$/;
+const LINE = /^\[(works|labour|del|insp|delay|disp|instr|safety|todo|notes)\] (\S.*)$/;
 
 const SYSTEM = `You sort a construction site manager's dictated notes into the sections of his daily site diary.
 
@@ -24,9 +24,11 @@ Output rules - the page parses your reply, so follow them exactly:
   [labour] = trades and labour on site: which trades were on, crew numbers, who did not turn up.
   [del] = deliveries, plant and crane: trucks, materials arriving, crane lifts, pumps, hoist, forklifts, EWPs, bins.
   [insp] = inspections, visitors and meetings: engineer, certifier, client, consultants, toolbox talks, hold points, sign-offs.
-  [delay] = delays, issues and weather: rain, wind, late or missing deliveries, breakdowns, defects found, anything that held work up.
+  [delay] = delays and weather: rain, wind, late or missing deliveries, breakdowns, anything that held work up.
+  [disp] = disputes and subcontractor issues: complaints, arguments, a trade refusing or neglecting work, claims, back charges, poor performance, what was said and agreed in a dispute.
   [instr] = instructions, variations and RFIs: directions given or received, changes to scope or drawings, questions raised.
   [safety] = safety and incidents: incidents, near misses, hazards, safety walks, corrective actions.
+  [todo] = follow-ups and actions: things the manager still has to do, chase, order, book or check.
   [notes] = anything that fits none of the above.
 - One line per distinct fact. Split a note that covers two sections. Join a thought that was broken across lines.
 - Write each entry as a short plain diary sentence in the manager's own words, with a capital letter at the start. Keep every name, number, level, time and quantity exactly as said.

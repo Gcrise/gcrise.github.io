@@ -2276,6 +2276,10 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
 .bd-grid{grid-template-columns:1fr}.bd-grid textarea{min-height:40vh}
 #bdOld,#bdSum{padding:0 14px 14px}#bdSum:empty{display:none}.bd-sum ul{margin:0;padding-left:20px;font-size:16px;line-height:1.6}.bd-sum{padding:12px 14px;border:1px solid var(--gold,var(--line));border-radius:6px}
 .bd-old .bd-sum{margin-bottom:10px}
+.sd-dump textarea{min-height:150px}
+.sd-sub{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 14px 0;font-family:var(--f-cond,inherit);font-size:13px;letter-spacing:.1em;text-transform:uppercase;opacity:.9}
+.sd-sub span{text-decoration:underline;text-underline-offset:4px}
+.sd-grid:not(.all) .sd-empty{display:none}
 .sd-day{padding:10px 14px 0;font-family:var(--f-cond,inherit);font-size:13px;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
 .sd-grid textarea{min-height:16vh}
 #sdOld{padding:0 14px 14px}
@@ -2852,9 +2856,10 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
 <section id="v-diary" class="view" hidden>
   <div class="panel">
     <div class="phead" data-acc="prestart"><h2>Site manager diary</h2><span class="meta" id="sdState"></span>
-      <span class="right"><button class="mini" type="button" id="sdMic" hidden>Record</button><button class="mini" type="button" id="sdPdf">PDF</button></span></div>
+      <span class="right"><button class="mini" type="button" id="sdMic" hidden>Record</button><button class="mini" type="button" id="sdSum">Summarise</button><button class="mini" type="button" id="sdPdf">PDF</button></span></div>
     <div class="sd-day" id="sdDay">Today</div>
-    <div class="sd-heard" id="sdHeard" hidden></div>
+    <div class="mt-grid sd-dump"><label class="mt-box"><span>My brain dump</span><textarea id="sdRaw" spellcheck="true" placeholder="Type or record anything from today. Summarise sorts it under the headings below."></textarea></label></div>
+    <div class="sd-sub"><span>Organised</span><button class="mini" type="button" id="sdAll">Show all headings</button></div>
     <div class="mt-grid sd-grid" id="sdFields"></div>
     <div id="sdOld"></div>
   </div>
@@ -3199,7 +3204,7 @@ button:not(.ts-li):not(.item):not(.lp-day),.mini,.tab,.addbtn,.ts-backbtn,.ts-si
     <div id="logList"></div>
     <div class="addrow" id="logExport">
       <span class="exp-lab">Take it with you<b id="expMeta"></b></span>
-      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 15 Dec 17:37</span>
+      <span class="buildstamp" title="Which version of the board this device is running. If it does not match what Claude just shipped, the phone is holding an old copy.">Build 15 Dec 19:08</span>
       <button class="mini" id="expJson">Everything (JSON)</button>
       <button class="mini" id="expCsv">Spreadsheets (CSV)</button>
     </div>
@@ -8490,19 +8495,23 @@ el("bdOld").addEventListener("click",function(e){var b=e.target.closest("[data-b
    {days:{date:{field:text}}}) a moment after you stop. Earlier days sit underneath. */
 var SD={days:{},ts:0},sdRef=null,sdT=null,SD_K="elise_sitediary_draft";
 var SD_F=[["works","Works carried out today"],["labour","Trades and labour on site"],["del","Deliveries, plant and crane"],["insp","Inspections, visitors and meetings"],
-  ["delay","Delays, issues and weather"],["instr","Instructions, variations and RFIs"],["safety","Safety and incidents"],["notes","Other notes"]];
+  ["delay","Delays and weather"],["disp","Disputes and subcontractor issues"],["instr","Instructions, variations and RFIs"],["safety","Safety and incidents"],["todo","Follow-ups and actions"],["notes","Other notes"]];
 function sdLocal(v){try{if(v===undefined)return JSON.parse(localStorage.getItem(SD_K)||"null");localStorage.setItem(SD_K,JSON.stringify(v));}catch(e){}return null;}
-function sdFilled(D){return SD_F.filter(function(f){return String((D||{})[f[0]]||"").trim();}).length;}
+function sdFilled(D){return SD_F.filter(function(f){return String((D||{})[f[0]]||"").trim();}).length+(String((D||{}).raw||"").trim()?1:0);}
 function sdState(t){var m=el("sdState");if(m)m.textContent=t;}
 function sdShow(){
   var box=el("sdFields");if(!box)return;var t=bdToday(),D=SD.days[t]||{};
   if(box.dataset.day!==t){box.dataset.day=t;
     box.innerHTML=SD_F.map(function(f){return '<label class="mt-box"><span>'+esc(f[1])+'</span><textarea data-sd="'+f[0]+'" spellcheck="true"></textarea></label>';}).join("");}
-  [].forEach.call(box.querySelectorAll("textarea"),function(a){if(document.activeElement!==a)a.value=D[a.getAttribute("data-sd")]||"";});
+  var shown=0;
+  [].forEach.call(box.querySelectorAll("textarea"),function(a){if(document.activeElement!==a)a.value=D[a.getAttribute("data-sd")]||"";
+    var em=!a.value.trim()&&document.activeElement!==a;a.parentNode.classList.toggle("sd-empty",em);if(!em)shown++;});
+  var raw=el("sdRaw");if(raw&&document.activeElement!==raw)raw.value=D.raw||"";
+  el("sdAll").textContent=box.classList.contains("all")?"Hide empty headings":"Show all headings";
   el("sdDay").textContent="Today · "+bdNice(t);
-  var n=sdFilled(D),tl=el("plDiary");if(tl)tl.textContent=n?n+" of "+SD_F.length+" sections filled today":"Nothing written today";
+  var n=SD_F.filter(function(f){return String(D[f[0]]||"").trim();}).length,tl=el("plDiary");if(tl)tl.textContent=n?n+" heading"+(n>1?"s":"")+" filled today":(String(D.raw||"").trim()?"Notes typed, not summarised yet":"Nothing written today");
   el("sdOld").innerHTML=Object.keys(SD.days).filter(function(d){return d!==t&&sdFilled(SD.days[d]);}).sort().reverse().slice(0,60).map(function(d){var X=SD.days[d];
-    return '<div class="sd-old"><b>'+esc(bdNice(d))+' <button type="button" class="mini" data-sdpdf="'+esc(d)+'">PDF</button></b>'+SD_F.map(function(f){var v=String(X[f[0]]||"").trim();return v?"<h6>"+esc(f[1])+"</h6><p>"+esc(v)+"</p>":"";}).join("")+"</div>";}).join("");
+    return '<div class="sd-old"><b>'+esc(bdNice(d))+' <button type="button" class="mini" data-sdpdf="'+esc(d)+'">PDF</button></b>'+SD_F.map(function(f){var v=String(X[f[0]]||"").trim();return v?"<h6>"+esc(f[1])+"</h6><p>"+esc(v)+"</p>":"";}).join("")+(String(X.raw||"").trim()?"<h6>Brain dump as typed</h6><p>"+esc(String(X.raw).trim())+"</p>":"")+"</div>";}).join("");
 }
 (function(){var d=sdLocal();if(d&&d.days){SD.days=d.days;SD.ts=d.ts||0;SD.dirty=!!d.dirty;}sdShow();})();
 if(window.claude&&window.claude.use) window.claude.use("db").then(function(db){
@@ -8522,43 +8531,51 @@ function sdSave(){
 el("sdFields").addEventListener("input",function(e){var a=e.target;if(!a||!a.getAttribute("data-sd"))return;
   var d=el("sdFields").dataset.day||bdToday();SD.days[d]=SD.days[d]||{};SD.days[d][a.getAttribute("data-sd")]=a.value;SD.ts=Date.now();SD.dirty=true;sdLocal(SD);
   clearTimeout(sdT);sdT=setTimeout(function(){sdSave();sdShow();},900);});
-/* Diary voice: RECORD collects what is said; STOP sorts each note into the right
-   box. Sorting goes to the board's "diary-sort" function when signed in and online,
-   and falls back to plain keyword rules on the device so it always lands somewhere. */
+/* Diary brain dump: type or RECORD into the one box, SUMMARISE sorts whatever is new
+   under the headings. Sorting goes to the board's "diary-sort" function when signed in
+   and online, and falls back to keyword rules on the device so it always lands somewhere. */
+function sdDay(){var d=el("sdFields").dataset.day||bdToday();SD.days[d]=SD.days[d]||{};return SD.days[d];}
+function sdTouch(){SD.ts=Date.now();SD.dirty=true;sdLocal(SD);}
+el("sdRaw").addEventListener("input",function(){sdDay().raw=el("sdRaw").value;sdTouch();clearTimeout(sdT);sdT=setTimeout(function(){sdSave();sdShow();},900);});
+el("sdAll").addEventListener("click",function(){el("sdFields").classList.toggle("all");sdShow();});
+el("sdFields").addEventListener("focusout",function(){setTimeout(sdShow,50);});
 (function(){
-  var SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=el("sdMic");if(!SR||!b)return;
-  b.hidden=false;var rec=null,on=false,heard=[];
   var RULES=[
     ["safety",/\b(incident|injur|near miss|hazard|unsafe|fall risk|edge protection|handrail|harness|first aid|safety|ppe|swms|exclusion zone)/i],
     ["instr",/\b(instruct|variation|rfi|directed|direction from|site instruction|revised drawing|revision|change to (the )?(drawing|scope|design)|approved by|approval)/i],
-    ["delay",/\b(delay|late|waiting on|held up|hold up|rain|wind|weather|storm|wet|no show|did(n't| not) (turn|show)|issue|problem|broke|breakdown|damaged|defect|stood down)/i],
+    ["disp",/\b(dispute|argu|complain|refus|claim|back ?charge|blam|neglect|disagree|pushed back|threat|not happy|stuffing|still (have|has)(n't| not)|won't|will not)/i],
+    ["delay",/\b(delay|late|waiting on|held up|hold up|rain|wind|weather|storm|wet|no show|did(n't| not) (turn|show)|broke|breakdown|damaged|stood down)/i],
     ["insp",/\b(inspect|visitor|meeting|engineer|certifier|council|client|consultant|architect|toolbox|hold point|sign(ed)? off|walk ?through|workplace health|whsq)/i],
+    ["todo",/\b(need to|needs to|must|follow up|chase|remember to|to do|organise|book in|call|ring|email|order)\b/i],
     ["del",/\b(deliver|truck|crane|lift(s|ed)?|pump|franna|hoist|forklift|ewp|scissor|bins?|skip|unload|plant|load of|pallets?)\b/i],
     ["labour",/\b(\d+\s+(men|guys|blokes|workers|labourers|formworkers|steel ?fixers|carpenters|electricians|plumbers|concreters|scaffolders|tilers|plasterers|painters)|crew|labour|on site today|trades on)/i],
     ["works",/\b(pour|install|complet|strip|formwork|reo|steel|deck|slab|patch|start|continu|finish|laid|tying|tied|working on|set out|core|column|wall|stair|waterproof|ceiling|tiling|level \d+)/i]];
   function guess(t){for(var i=0;i<RULES.length;i++)if(RULES[i][1].test(t))return RULES[i][0];return "notes";}
-  function show(){var h=el("sdHeard");h.hidden=!on&&!heard.length;h.textContent=heard.length?heard.join("\n"):(on?"Listening \u2014 talk, then press STOP to sort it":"");}
-  function put(items){
-    var d=el("sdFields").dataset.day||bdToday();SD.days[d]=SD.days[d]||{};
-    items.forEach(function(x){var v=String(SD.days[d][x.k]||"");SD.days[d][x.k]=(v&&!/\n$/.test(v)?v+"\n":v)+x.text;});
-    SD.ts=Date.now();SD.dirty=true;sdLocal(SD);
-    [].forEach.call(el("sdFields").querySelectorAll("textarea"),function(a){a.value=SD.days[d][a.getAttribute("data-sd")]||"";});
-    sdSave();sdShow();toast(items.length+" note"+(items.length>1?"s":"")+" sorted into the diary");
+  function lines(){return String(sdDay().raw||"").split("\n").map(function(l){return l.trim();}).filter(Boolean);}
+  function put(items,upto){
+    var D=sdDay();
+    items.forEach(function(x){var v=String(D[x.k]||"");D[x.k]=(v&&!/\n$/.test(v)?v+"\n":v)+x.text;});
+    D.rawDone=upto;sdTouch();sdSave();sdShow();toast(items.length+" note"+(items.length>1?"s":"")+" sorted under the headings");
   }
-  function sort(){
-    var L=heard.slice();heard=[];show();if(!L.length)return;
-    var done=false,local=function(){if(done)return;done=true;put(L.map(function(t){return {k:guess(t),text:t};}));};
+  var busy=false;
+  el("sdSum").addEventListener("click",function(){
+    if(busy)return;var all=lines(),D=sdDay(),from=Math.min(D.rawDone||0,all.length),L=all.slice(from);
+    if(!L.length){toast(all.length?"Nothing new to summarise":"Type or record something first");return;}
+    var done=false,finish=function(){busy=false;el("sdSum").textContent="Summarise";},
+        local=function(){if(done)return;done=true;finish();put(L.map(function(t){return {k:guess(t),text:t.charAt(0).toUpperCase()+t.slice(1)};}),all.length);};
     var can=!!(window.eliseAuth&&window.eliseAuth.canWrite()),C=window.ELISE_CONFIG||{},base=String(C.url||"").replace(/\/+$/,""),tok="";
     try{tok=(JSON.parse(localStorage.getItem("elise_sb_session")||"null")||{}).access_token||"";}catch(e){}
     if(!can||!base||!tok||navigator.onLine===false){local();return;}
-    sdState("Sorting");var tm=setTimeout(local,15000);
+    busy=true;el("sdSum").textContent="Sorting";var tm=setTimeout(local,20000);
     fetch(base+"/functions/v1/diary-sort",{method:"POST",headers:{"Content-Type":"application/json","apikey":C.key||"","Authorization":"Bearer "+tok},body:JSON.stringify({raw:L.join("\n")})})
     .then(function(r){return r.json();})
     .then(function(j){var ok=((j&&j.items)||[]).filter(function(x){return x&&x.text&&SD_F.some(function(f){return f[0]===x.k;});});
-      if(!ok.length)throw new Error("none");if(done)return;done=true;clearTimeout(tm);put(ok);})
+      if(!ok.length)throw new Error("none");if(done)return;done=true;clearTimeout(tm);finish();put(ok,all.length);})
     .catch(function(){clearTimeout(tm);local();});
-  }
-  function stop(){on=false;b.classList.remove("on");b.textContent="Record";try{rec&&rec.stop();}catch(e){}sort();}
+  });
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=el("sdMic");if(!SR||!b)return;
+  b.hidden=false;var rec=null,on=false;
+  function stop(){on=false;b.classList.remove("on");b.textContent="Record";try{rec&&rec.stop();}catch(e){}}
   b.addEventListener("pointerdown",function(e){e.preventDefault();toggle();});
   b.addEventListener("click",function(e){if(e.detail===0)toggle();});
   function toggle(){
@@ -8566,11 +8583,13 @@ el("sdFields").addEventListener("input",function(e){var a=e.target;if(!a||!a.get
     rec=new SR();rec.lang="en-AU";rec.continuous=true;rec.interimResults=false;
     rec.onresult=function(ev){
       for(var i=ev.resultIndex;i<ev.results.length;i++){if(!ev.results[i].isFinal)continue;
-        var tx=(ev.results[i][0].transcript||"").trim();if(!tx)continue;heard.push(tx.charAt(0).toUpperCase()+tx.slice(1));show();}
+        var tx=(ev.results[i][0].transcript||"").trim();if(!tx)continue;
+        var D=sdDay(),v=String(D.raw||"");D.raw=(v&&!/\n$/.test(v)?v+"\n":v)+tx.charAt(0).toUpperCase()+tx.slice(1);
+        el("sdRaw").value=D.raw;sdTouch();clearTimeout(sdT);sdT=setTimeout(function(){sdSave();sdShow();},900);}
     };
     rec.onerror=function(ev){if(ev.error==="not-allowed"||ev.error==="service-not-allowed"){toast("Allow the microphone for this page");stop();}};
     rec.onend=function(){if(on){try{rec.start();}catch(e){stop();}}};
-    try{rec.start();on=true;b.classList.add("on");b.textContent="Stop";show();}catch(e){toast("Couldn't start recording");}
+    try{rec.start();on=true;b.classList.add("on");b.textContent="Stop";}catch(e){toast("Couldn't start recording");}
   }
 })();
 el("sdPdf").addEventListener("click",function(){npPDF("diary",bdToday());});
