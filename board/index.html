@@ -231,6 +231,11 @@ function realtime(){
   return sbClient;
 }
 
+/* Every open watcher, by table, so a change made on this screen re-reads at
+   once instead of waiting for the next timed check. */
+var PULLERS = {};
+function nudge(table){ (PULLERS[table]||[]).forEach(function(f){ try{ f(); }catch(e){} }); }
+
 function watch(table, filters, cb, errcb){
   var alive = true, timer = null, chan = null;
 
@@ -242,6 +247,7 @@ function watch(table, filters, cb, errcb){
     catch(e){ if(errcb) errcb(e); }
   }
   pull();
+  (PULLERS[table] = PULLERS[table] || []).push(pull);
 
   /* Try realtime. If it has not connected within 8 seconds - site wifi
      blocking websockets is the usual cause - stop retrying and poll
@@ -259,9 +265,13 @@ function watch(table, filters, cb, errcb){
   /* Keep the data bill down (Supabase free plan = 5 GB a month out): nothing is
      pulled while the board is in the background, and while the live feed is
      connected the safety re-check is every 3 minutes instead of every 30s. */
+  /* With the live feed down (site wifi often blocks it) the check is every
+     2 minutes, not every 30s: a full re-read of a busy table every 30s was most
+     of the monthly download allowance. Bringing the page back to the front, or
+     a change made on this screen (see nudge), still re-reads at once. */
   timer = setInterval(function(){
     if(document.visibilityState !== "visible") return;
-    if(rtLive && Date.now() - lastPull < 180000) return;
+    if(Date.now() - lastPull < (rtLive ? 180000 : 120000)) return;
     pull();
   }, 30000);
   function onVis(){ if(document.visibilityState==="visible" && Date.now()-lastPull>20000) pull(); }
@@ -281,6 +291,7 @@ function watch(table, filters, cb, errcb){
 
   return function unsub(){
     alive = false;
+    PULLERS[table] = (PULLERS[table]||[]).filter(function(f){ return f !== pull; });
     document.removeEventListener("visibilitychange", onVis);
     window.removeEventListener("online", pull);
     if(timer) clearInterval(timer);
@@ -329,6 +340,7 @@ function docRef(table, id){
       });
       if(!r.ok) throw Object.assign(new Error("write "+table+" "+r.status),
         {code:(r.status===401||r.status===403)?"invalid_argument":"write"});
+      nudge(table);
       return true;
     },
     /* A real PATCH, not an upsert. set() POSTs with merge-duplicates, which
@@ -347,6 +359,7 @@ function docRef(table, id){
       });
       if(!r.ok) throw Object.assign(new Error("update "+table+" "+r.status),
         {code:(r.status===401||r.status===403)?"invalid_argument":"write"});
+      nudge(table);
       return true;
     },
     delete: async function(){
@@ -354,6 +367,7 @@ function docRef(table, id){
       var r = await afetch(REST+table+"?id=eq."+encodeURIComponent(id), {method:"DELETE", headers:H()});
       if(!r.ok) throw Object.assign(new Error("delete "+r.status),
         {code:(r.status===401||r.status===403)?"invalid_argument":"write"});
+      nudge(table);
       return true;
     }
   };
@@ -6772,14 +6786,31 @@ function preSafetyAll(){
    Kept in their own table, prestart_sign: anyone with the link can add their
    name for yesterday, today or tomorrow, nobody can change or remove one. The
    drawn signature is only readable signed in; the public link shows names. */
-var SIGNS={}, signBusy={};
+var SIGNS={}, signBusy={}, SIGIMG={};   /* drawn signatures by id: they never change once saved */
 function signUrl(day){ return location.origin+location.pathname.replace(/board\/?(index\.html)?$/,"")+"sign/?d="+day; }
 function loadSigns(day){
   if(signBusy[day]) return; signBusy[day]=true;
   var signed=!!(window.eliseAuth&&window.eliseAuth.canWrite());
-  jlGet(JL_REST+"prestart_sign?day=eq."+day+"&order=at.asc&select="+(signed?"*":"id,name,company,at,kind"))
+  /* Keep the data bill down: the 20 second refresh fetches names only. A drawn
+     signature is about 30 KB and nobody can change one, so each is fetched once,
+     the first time it shows, and kept for the rest of the visit. */
+  jlGet(JL_REST+"prestart_sign?day=eq."+day+"&order=at.asc&select=id,name,company,at,kind")
     .then(function(r){return r.ok?r.json():[];}).catch(function(){return [];})
-    .then(function(rows){ SIGNS[day]=rows||[]; signBusy[day]=false; paintSigns(day); });
+    .then(function(rows){
+      rows=rows||[];
+      var need=signed?rows.filter(function(r){return !(r.id in SIGIMG);}).map(function(r){return r.id;}):[];
+      var more=need.length
+        ? jlGet(JL_REST+"prestart_sign?id=in.("+need.join(",")+")&select=id,sig")
+            .then(function(r){return r.ok?r.json():[];}).catch(function(){return [];})
+        : Promise.resolve([]);
+      return more.then(function(S){
+        (S||[]).forEach(function(x){ SIGIMG[x.id]=x.sig||""; });
+        if(signed) rows.forEach(function(r){ if(SIGIMG[r.id]) r.sig=SIGIMG[r.id]; });
+        SIGNS[day]=rows;
+      });
+    })
+    .then(function(){ signBusy[day]=false; paintSigns(day); },
+          function(){ signBusy[day]=false; });
 }
 function paintSigns(day){
   if(day!==state.date) return;
